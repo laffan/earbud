@@ -21,7 +21,7 @@ Earbud's iOS build uses Tauri 2's iOS support. Recording is done natively by
    ```
 
    On an Intel Mac, also add `x86_64-apple-ios` for the simulator.
-3. Install JavaScript dependencies (this also copies the Basic Pitch model into `public/models/`):
+3. Install JavaScript dependencies:
 
    ```bash
    npm install
@@ -33,6 +33,20 @@ Earbud's iOS build uses Tauri 2's iOS support. Recording is done natively by
    ```
 
    If it reports missing tools, run `npm run tauri info` and follow its advice.
+
+### Bundle Dettato for offline transcription
+
+The `dettato` branch includes the verified model at `public/models/dettato/transcriber.onnx` (62 MiB). A normal checkout or pull supplies the weights for the build. The installed app runs transcription offline.
+
+After setting up signing below, build an installable development-signed app:
+
+```sh
+npm run tauri -- ios build --export-method debugging
+```
+
+Install the IPA on a device included in your provisioning profile using Xcode → Window → Devices and Simulators. Use a current iOS or iPadOS version with WebAssembly SIMD support. Disconnect from the Mac and enable airplane mode. Import a short piano WAV or record a phrase for the default Basic Pitch transcription. Open the recording’s actions, choose Transcribe again, select Dettato, and confirm. Use Share → MIDI to export the current notes. For a repeatable test fixture, `node scripts/make-test-audio.mjs chords.wav` generates four chords with 17 notes.
+
+Mobile uses the transcriber’s two pitched voices with overlapping two-second windows, and assigns velocity 80 to the decoded notes. The desktop Python pipeline also repairs notes and groups instruments, so results can differ. Recording and playback stay available while the mobile worker transcribes.
 
 ### Code signing
 

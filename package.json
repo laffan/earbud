@@ -14,7 +14,6 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "copy-model": "node scripts/copy-model.mjs",
-    "postinstall": "node scripts/copy-model.mjs",
     "tauri": "tauri",
     "smoke:browser": "node scripts/browser-smoke.cjs",
     "smoke:tauri": "node scripts/tauri-webdriver-smoke.mjs",
@@ -33,6 +32,7 @@
     "@tauri-apps/plugin-dialog": "^2.8.0",
     "@tensorflow/tfjs": "^4.22.0",
     "@tonejs/midi": "^2.0.28",
+    "onnxruntime-web": "^1.22.0",
     "tonal": "^6.5.1"
   },
   "devDependencies": {
