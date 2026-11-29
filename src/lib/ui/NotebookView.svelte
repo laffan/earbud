@@ -1200,6 +1200,9 @@
 
 <div class="notebook">
   <header class="bar">
+    <button class="icon-button home-button" onclick={() => app.goHome()} aria-label="Home: notebooks and practice modes" title="Home">
+      <Icon name="back" />
+    </button>
     <div class="picker">
       <button
         class="title serif"
@@ -1615,9 +1618,12 @@
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px) 8px calc(var(--safe-left) + 12px);
+    padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px) 8px calc(var(--safe-left) + 6px);
     border-bottom: 1px solid var(--rule);
     background: var(--paper);
+  }
+  .home-button {
+    flex: none;
   }
   .picker {
     position: relative;

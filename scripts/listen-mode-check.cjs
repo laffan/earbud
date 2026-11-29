@@ -25,7 +25,7 @@ const URL = process.env.SMOKE_URL ?? 'http://localhost:1420/';
         return start.apply(this, arguments);
       };
     });
-    await page.goto(URL);
+    await page.goto(`${URL}#/notebook`);
     await page.waitForSelector('.canvas');
     const id = await page.evaluate(async () => {
       const { app } = await import('/src/lib/state/app.svelte.ts');

@@ -74,7 +74,7 @@ async function findNote(page) {
     if (m.type() === 'error' || /svelte/.test(m.text())) errors.push(m.text());
   });
 
-  await page.goto(URL);
+  await page.goto(`${URL}#/notebook`);
   await page.waitForSelector('text=An empty page.');
   await shot(page, '01-notebook-empty');
 

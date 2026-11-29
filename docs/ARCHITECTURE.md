@@ -5,8 +5,8 @@ platform code and AI models can be replaced independently.
 
 ```
 ┌──────────────────────────── UI (Svelte) ────────────────────────────┐
-│ Notebook canvas · Recorder · Rhythm pads · Sketch view · Reference  │
-│ Sample library (src/lib/samples)                                    │
+│ Main screen · Notebook canvas · Recorder · Rhythm pads · Sketch view │
+│ Reference · Sample library · Practice modes (src/lib/practice, mpe) │
 └──────┬───────────────────────┬──────────────────────┬───────────────┘
        │ app state / capture flow (src/lib/state)     │
 ┌──────▼──────────┐  ┌─────────▼─────────┐  ┌─────────▼────────────────┐
@@ -225,6 +225,64 @@ Pure TypeScript, no UI or platform dependencies, unit tested.
 - `audio/pitch.ts`: YIN on frames (decimated to ≤ 24 kHz) across the loudest part after a 30 ms attack; frames
   agreeing within a semitone of the median vote, their share is the confidence (< 0.4: no pitch). Unit tested on
   synthesized plucked tones from E2 to C6 (within 3 cents), at other rates, detuned, and on noise and silence.
+
+## 3c. Practice modes (`src/lib/practice`, `src/lib/mpe`)
+
+Two modes reached from the main screen (`HomeView`), each a view in `src/lib/ui/practice/`. Neither touches the
+library until a result is saved, and neither uses the capture engine: they read the microphone through
+`LiveInput` (getUserMedia with echo cancellation, noise suppression and gain control off; an audio worklet, or a
+ScriptProcessorNode, passing blocks of 1024 samples to the page and/or a MessagePort). The worklet also reports the
+audio-clock time of its first sample, so a recording and the count-in clicks (`click.ts`, scheduled on the same
+context) share a clock.
+
+**Music modules** (pure TypeScript, unit tested in `practice.test.ts`):
+
+- `quantize.ts`: the melody line of a transcription (top or bottom note at each onset, each note cut at the next;
+  overtones of a louder note struck with it dropped), the downbeat refined by up to half a beat, notes snapped to a
+  grid of steps (16ths) from it.
+- `harmony.ts`: chord palettes in a key (templates per degree with a function and a preference), `toneFit` and
+  `segmentFit` (a melody against a chord over a span, weighted by duration and metre, passing notes discounted),
+  `transitionScore` (function, root motion, keeping the chord, secondary dominants), `harmonize` (Viterbi over the
+  segments, start and cadence bonuses), `suggestChord` and `likelyNext` (one step, for live use), and
+  `suggestKeyless` (all major and minor triads, before a key is known).
+- `accompany.ts`: styles as patterns of slots per bar (chord, bass, alternate bass, fifths, an arpeggio tone),
+  laid over chord spans (an event cut where the chord changes is struck again with the new chord); close voicings
+  led from the previous chord inside the hand's range, clear of the melody; the hand position per span.
+- `fingering.ts`: every ordered choice of fingers scored against comfortable spans per finger pair.
+- `notation.ts`: spelling for the key, the key signature, accidentals per bar and staff position, note values split
+  and tied by metre, chord events, beaming by beat, and the two-voice grand-staff ABC (`%%score {RH | LH}`).
+
+**Accompaniment** (`practice/arrange.ts`): transcription (Basic Pitch on a WAV blob URL of the recording) →
+melody line → downbeat → grid → key → `harmonize` → `accompany` → ABC, recomputed when a choice changes. Playback
+is a `NoteSynth` on its own context; *Save* is `notesSketch` with engine `practice-accompaniment`.
+
+**Left hand**: `LiveMpe` (`mpe/live.ts`) starts `LiveInput` with a MessageChannel whose other end goes to
+`mpe/jitMpe.worker.ts`, so audio blocks reach the worker without the page's thread. The worker resamples them to
+44.1 kHz (`resampler.ts`, a windowed sinc), runs `JitMpeStream` and posts frames (notes, their onset logits, level,
+and the time since the first input sample, counting audio dropped while loading or skipped when behind). On the
+page, `NoteTracker` turns frames into notes (2 frames on, 3 off, a rise of the onset head above 0.8 restrikes) and
+`LeftHandCoach` (`practice/leftHand.ts`) holds the notes on the audio clock, splits the hands, finds the key, chooses
+chords per segment (with a beat) or by a sliding window with hysteresis (free), voices and fingers them, and writes
+the ABC of the bars in view. The view polls the coach every animation frame.
+
+**JIT-MPE in TypeScript** (`src/lib/mpe`, port of [Frieve-A/jit-mpe](https://github.com/Frieve-A/jit-mpe), MIT):
+
+- `frontend.ts`: the two asymmetric windows of system S (3763 and 15053 samples at 44.1 kHz, falls of 10 and
+  20 ms), normalised by their sums, a real FFT (`fft.ts`, 4096 and 16384 points) and the 300 log-frequency bands
+  (a third of a semitone, MIDI 20⅔ up) as sparse rows, then log(1 + 10⁴·a).
+- `model.ts`: the harmonic encoder (a 3 × 7 convolution from 2 to 24 channels, seven separable layers with
+  frequency dilations 1–64 and residual ReLU, each caching its two previous input frames; a gather of 18 harmonics
+  from the 300 bands to 64 features per note; an interval aggregation over 15 pitch offsets to rank 16; LayerNorm),
+  a GRU per note (64 units, shared weights) and the heads: presence for delays 0, 1, 2, 4, 8 frames, onset for 1,
+  2, 4. Each stage is its own function over typed arrays; about 9 M multiply–adds per frame.
+- `stream.ts`: the audio history, the silence floor (−96 dBFS short-window variance), the calibrated decision
+  biases per register, and the published head (delay 4, 80 ms, by default). Nothing is published for the first
+  `delay` frames.
+- `safetensors.ts` reads the released weights (`public/models/jit-mpe/S-s1.safetensors`, 424 KB).
+- `mpe.test.ts` compares the port with the PyTorch model on a synthesized signal: features (≤ 2·10⁻⁴), presence
+  and onset logits (≤ 2·10⁻³), and the calibrated decisions of a head on every frame (all equal).
+  `scripts/jit-mpe-reference.py` writes that fixture. `tracker.test.ts` checks a melody with repeated notes over
+  chords, synthesized as piano-like tones.
 
 ## 4. Sketch Library (`src-tauri/src/library`, `src/lib/library`)
 

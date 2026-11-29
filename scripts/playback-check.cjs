@@ -56,7 +56,7 @@ function instrument() {
 
 /** Open the demo notebook's 16-bar sketch (double-tap its tile on the canvas). */
 async function openSketch(page) {
-  await page.goto(`${URL}?demo`);
+  await page.goto(`${URL}?demo#/notebook`);
   const tile = page.locator('[data-tile][aria-label="Sixteen bars"]');
   await tile.waitFor({ timeout: 60000 });
   await page.waitForTimeout(800);

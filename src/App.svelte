@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { app } from './lib/state/app.svelte';
+  import AccompanimentView from './lib/ui/practice/AccompanimentView.svelte';
   import ExportSheet from './lib/ui/ExportSheet.svelte';
+  import HomeView from './lib/ui/HomeView.svelte';
+  import LeftHandView from './lib/ui/practice/LeftHandView.svelte';
   import NotebookView from './lib/ui/NotebookView.svelte';
   import PermissionSheet from './lib/ui/PermissionSheet.svelte';
   import Recorder from './lib/ui/Recorder.svelte';
@@ -40,8 +43,14 @@
     <ReferenceView />
   {:else if app.view.name === 'samples'}
     <SampleLibraryView />
-  {:else}
+  {:else if app.view.name === 'notebook'}
     <NotebookView />
+  {:else if app.view.name === 'accompaniment'}
+    <AccompanimentView />
+  {:else if app.view.name === 'lefthand'}
+    <LeftHandView />
+  {:else if app.ready}
+    <HomeView />
   {/if}
 </div>
 

@@ -78,7 +78,7 @@ function instrument() {
     await sleep(120);
   };
 
-  await page.goto(`${URL}?demo`);
+  await page.goto(`${URL}?demo#/notebook`);
   await page.waitForSelector('[data-tile]', { timeout: 60000 });
   await sleep(1500);
   const canvas = await page.$eval('.canvas', (e) => e.getBoundingClientRect().toJSON());
@@ -437,7 +437,7 @@ function instrument() {
   }
   await page.click('button.record');
   await sleep(1500);
-  await page.click('button[aria-label="Back to the notebook"]');
+  await page.click('button[aria-label="Back"]');
   await page.waitForSelector('[data-tile]');
   await sleep(500);
   const after = await tiles();

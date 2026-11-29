@@ -80,7 +80,7 @@ function instrument() {
   const errorToast = async () => page.$$eval('.toast.error, [role="alert"]', (els) => els.map((e) => e.textContent.trim()).filter(Boolean));
   const label = (selector) => page.getAttribute(selector, 'aria-label');
 
-  await page.goto(`${URL}?demo`);
+  await page.goto(`${URL}?demo#/notebook`);
   await page.waitForSelector('[data-tile][aria-label^="Sixteen bars"]', { timeout: 30000 });
   await sleep(1500);
 
@@ -249,7 +249,7 @@ function instrument() {
   expect(settings.reverb === 0.35 && typeof settings.lowpassHz === 'number', `the editor saved its settings (${JSON.stringify(settings)})`);
 
   // ------------------------------------------------------------- the rhythm
-  await page.click('button[aria-label="Back to the notebook"]');
+  await page.click('button[aria-label="Back"]');
   await page.waitForSelector('[data-tile]');
   const rhythm = page.locator('[data-tile][aria-label^="Backbeat"]');
   await rhythm.dblclick({ position: { x: 30, y: 40 } });

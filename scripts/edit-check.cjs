@@ -19,7 +19,7 @@ const OUT = process.env.SMOKE_OUT;
   page.on('console', (m) => {
     if (m.type() === 'error') problems.push(m.text());
   });
-  await page.goto(`${URL}?demo`);
+  await page.goto(`${URL}?demo#/notebook`);
   // Open the demo notebook's 16-bar sketch from the canvas.
   const tile = page.locator('[data-tile][aria-label="Sixteen bars"]');
   await tile.waitFor({ timeout: 30000 });

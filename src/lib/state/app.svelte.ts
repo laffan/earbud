@@ -54,6 +54,10 @@ export interface Settings extends CaptureSettings {
 /** Beats of the count-in. */
 export const COUNT_IN_BEATS = 3;
 
+/** Stored with sketches saved from a practice mode. */
+export const PRACTICE_ENGINE = 'practice-accompaniment';
+export const PRACTICE_BACKEND = 'practice';
+
 /**
  * Recording a take into an open sketch: a new track, or a new take of a
  * track. The sketch view starts the other tracks at the downbeat.
@@ -98,7 +102,18 @@ export interface CanvasTarget {
   onEnd?: (saved: Sketch | null) => void;
 }
 
-export type View = { name: 'home' } | { name: 'sketch'; id: string } | { name: 'reference' } | { name: 'samples' };
+/**
+ * What is on screen. `home` is the main screen (notebooks and practice modes); `notebook` is the open
+ * notebook's canvas.
+ */
+export type View =
+  | { name: 'home' }
+  | { name: 'notebook' }
+  | { name: 'sketch'; id: string }
+  | { name: 'reference' }
+  | { name: 'samples' }
+  | { name: 'accompaniment' }
+  | { name: 'lefthand' };
 
 /** How a sketch is sliced in two (see `slice.ts`): crops of a recording, or a rhythm's two halves. */
 export type SlicePlan =
@@ -205,11 +220,32 @@ function loadSettings(): Settings {
   return { ...DEFAULT_SETTINGS };
 }
 
+const VIEW_HASHES: Record<Exclude<View['name'], 'sketch' | 'home'>, string> = {
+  notebook: '#/notebook',
+  reference: '#/reference',
+  samples: '#/samples',
+  accompaniment: '#/accompaniment',
+  lefthand: '#/left-hand',
+};
+
 function viewFromHash(): View {
-  if (location.hash === '#/reference') return { name: 'reference' };
-  if (location.hash === '#/samples') return { name: 'samples' };
+  for (const [name, hash] of Object.entries(VIEW_HASHES)) {
+    if (location.hash === hash) return { name } as View;
+  }
   const match = /^#\/sketch\/([0-9a-f]{32})$/.exec(location.hash);
   return match ? { name: 'sketch', id: match[1] } : { name: 'home' };
+}
+
+export function hashOf(view: View): string {
+  if (view.name === 'home') return location.pathname + location.search;
+  if (view.name === 'sketch') return `#/sketch/${view.id}`;
+  return VIEW_HASHES[view.name];
+}
+
+/** How many screens this session has pushed on top of the first (kept in the history entries). */
+function navDepth(): number {
+  const state = history.state as { depth?: number } | null;
+  return typeof state?.depth === 'number' ? state.depth : 0;
 }
 
 export class AppState {
@@ -789,21 +825,45 @@ export class AppState {
   /** The sample library: a grid of samples. */
   openSamples() {
     if (this.view.name === 'samples') return;
-    history.pushState(null, '', '#/samples');
-    this.view = { name: 'samples' };
+    this.navigate({ name: 'samples' });
   }
 
   // ------------------------------------------------------------- navigation
 
+  /** Show a screen on top of this one (the back button returns here). */
+  navigate(view: View) {
+    history.pushState({ depth: navDepth() + 1 }, '', hashOf(view));
+    this.view = view;
+  }
+
+  /** Back to the screen before; when this one was the first (opened from a link), to `fallback` instead. */
+  back(fallback: View = { name: 'home' }) {
+    if (navDepth() > 0) {
+      history.back();
+      return;
+    }
+    history.replaceState({ depth: 0 }, '', hashOf(fallback));
+    this.view = fallback;
+  }
+
   openSketch(id: string) {
-    history.pushState(null, '', `#/sketch/${id}`);
-    this.view = { name: 'sketch', id };
+    this.navigate({ name: 'sketch', id });
+  }
+
+  /** A notebook's canvas (the one open, or `id`). */
+  openNotebook(id?: string) {
+    if (id) this.selectNotebook(id);
+    if (this.view.name !== 'notebook') this.navigate({ name: 'notebook' });
   }
 
   /** The Reference section: chords by root, and the circle of fifths. */
   openReference() {
-    history.pushState(null, '', '#/reference');
-    this.view = { name: 'reference' };
+    this.navigate({ name: 'reference' });
+  }
+
+  /** A practice mode from the main screen. */
+  openMode(mode: 'accompaniment' | 'lefthand') {
+    this.navigate({ name: mode });
   }
 
   /**
@@ -825,7 +885,7 @@ export class AppState {
       this.upsert(sketch);
       this.toast(`Saved “${title}” at the end of ${notebook.title || 'the notebook'}.`, 'info', {
         label: 'Show',
-        run: () => this.goHome(),
+        run: () => this.openNotebook(),
       });
       return sketch;
     } catch (error) {
@@ -834,12 +894,48 @@ export class AppState {
     }
   }
 
-  goHome() {
-    if (this.view.name !== 'home' && history.length > 1 && location.hash) history.back();
-    else {
-      history.replaceState(null, '', location.pathname);
-      this.view = { name: 'home' };
+  /**
+   * Notes made in a practice mode (a melody and its accompaniment), saved as a sketch at the end of the open
+   * notebook at their tempo: the built-in piano plays them, and they are its notes.
+   */
+  async savePracticeSketch(notes: PianoNote[], title: string, params: Record<string, unknown>, bpm: number | null): Promise<Sketch | null> {
+    const notebook = this.notebook;
+    if (!notebook) return null;
+    try {
+      let sketch = await notesSketch(
+        { library: this.library },
+        notes,
+        title,
+        { notebookId: notebook.id, canvasXMs: Math.round((this.canvasEnd() + 1) * 1000), canvasY: 40 },
+        { engine: PRACTICE_ENGINE, params, captureBackend: PRACTICE_BACKEND },
+      );
+      if (bpm) sketch = await this.library.setTempo(sketch.id, Math.round(bpm * 10) / 10, 0, 'user');
+      this.upsert(sketch);
+      this.toast(`Saved “${title}” at the end of ${notebook.title || 'the notebook'}.`, 'info', {
+        label: 'Show',
+        run: () => this.openNotebook(),
+      });
+      return sketch;
+    } catch (error) {
+      this.toast(`Could not save: ${errorMessage(error)}`, 'error');
+      return null;
     }
+  }
+
+  /** From a sketch, a rhythm, the Reference or the samples: back to where they were opened (the canvas). */
+  backToNotebook() {
+    this.back({ name: 'notebook' });
+  }
+
+  /** The main screen: notebooks and practice modes. */
+  goHome() {
+    if (this.view.name === 'home') return;
+    if (navDepth() > 0 && this.view.name === 'notebook') {
+      history.back();
+      return;
+    }
+    history.pushState({ depth: navDepth() + 1 }, '', hashOf({ name: 'home' }));
+    this.view = { name: 'home' };
   }
 
   // ---------------------------------------------------------------- library
@@ -897,7 +993,7 @@ export class AppState {
     for (const id of gone) this.queue.cancel(id);
     for (const id of ids) await this.library.remove(id);
     this.sketches = this.sketches.filter((s) => !gone.has(s.id));
-    if (this.view.name === 'sketch' && gone.has(this.view.id)) this.goHome();
+    if (this.view.name === 'sketch' && gone.has(this.view.id)) this.backToNotebook();
     this.toast(ids.length === 1 ? 'Sketch deleted.' : `${ids.length} sketches deleted.`);
   }
 

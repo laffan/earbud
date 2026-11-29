@@ -529,7 +529,7 @@
 
 <div class="rhythm-view">
   <header class="bar">
-    <button class="icon-button" onclick={() => app.goHome()} aria-label="Back to the notebook"><Icon name="back" /></button>
+    <button class="icon-button" onclick={() => app.backToNotebook()} aria-label="Back to the notebook"><Icon name="back" /></button>
     <input
       class="title-input serif"
       bind:value={title}

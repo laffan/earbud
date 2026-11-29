@@ -9,7 +9,8 @@ transcribes the notes and chords in the background, and lets you replay a take, 
 to play them on piano or guitar, correct the notes on a piano roll, add text notes, and export the recording
 and a MIDI file.
 
-It is meant to feel like a notebook, not a digital audio workstation.
+It is meant to feel like a notebook, not a digital audio workstation. On this branch it is also a place to
+practise: the main screen leads to the notebooks and to two practice modes (Accompaniment and Left hand).
 
 - **Capture first**: one tap, no setup screens. Permission prompts appear only the first time.
 - **Offline**: recording, storage, transcription (Basic Pitch, bundled) and playback need no network.
@@ -24,6 +25,10 @@ Built with Tauri 2, Svelte 5 + TypeScript, Rust + SQLite, Swift + AVFoundation (
 
 | Area | State |
 | --- | --- |
+| Main screen (this branch): the notebooks as cards, practice modes along the bottom; the canvas moved to `#/notebook` | Done; checked in Chromium (`npm run smoke:practice`, and the other smoke tests now open `#/notebook`) |
+| Accompaniment mode (this branch): record a melody after a bar of count-in (or take a sketch's notes), choose the hand that played it, the accompaniment's style, chords and harmonic rhythm; the score (grand staff, chord symbols) plays and saves to a notebook | Done, unit tested (melody line, quantising, harmoniser, styles, ABC); checked in Chromium with a fake microphone; not yet on a device |
+| Left hand mode (this branch): JIT-MPE listens live; the left-hand chord for the melody, its name, the score, and the keys with finger numbers; marks the chord as played when it is heard | Done, unit tested (the port against PyTorch, the tracker on synthesized playing, the coach); checked in Chromium with a fake microphone; not yet on a device, where speed and microphone access are unconfirmed |
+| JIT-MPE in TypeScript (this branch): system S of [JIT-MPE](https://github.com/Frieve-A/jit-mpe) ported to run frame by frame in a worker | Matches the PyTorch model (features, logits and calibrated decisions on a test signal); 12 ms per 20 ms frame in Node, about 18–19 ms in headless Chromium on the same 2.1 GHz Xeon |
 | Notebook canvas (this branch): notebooks, free placement on a timeline, long-press to create, playhead plays what it crosses, minimap, repeat range | Done, checked in Chromium (`npm run smoke:notebook`); not yet run on an iPhone |
 | Rhythm sketches (this branch): four pads, tempo detected from the taps, 16th-note step sequencer, repeat by dragging, export as audio and MIDI drums | Done, unit tested; checked in Chromium |
 | Sketch menu on the canvas (this branch): copy and paste (also into another notebook), duplicate, export, delete; recordings repeat by dragging their right edge | Done, unit tested (Rust and TS); checked in Chromium |
@@ -101,6 +106,87 @@ npm run tauri ios init
 ```bash
 APPLE_DEVELOPMENT_TEAM=<your team id> npm run tauri ios dev -- --host
 ```
+
+## The main screen and the practice modes (this branch)
+
+The app opens on the **main screen**: every notebook as a card (a strip with its sketches where they sit on its
+canvas, its title, how many sketches and when it last changed), newest first. Tap one to open its canvas; ⋯ has
+*Rename* and *Delete*; *New notebook* makes one and opens it. The canvas's back button (top left) returns here. The
+header has Reference, Samples and Settings, as on the canvas. Along the bottom are the **practice modes**:
+
+### Accompaniment
+
+1. **Record a short melody.** Set the tempo and the time (4/4, 3/4, 2/4) and whether a click plays while you play.
+   Tap record: a bar of count-in clicks (short noise bursts, as before a take), then play; *Done* stops (at most a
+   minute). *Use a sketch instead* takes the notes of a transcribed sketch from any notebook, at its tempo (or a
+   detected one) from the beat at its first note.
+2. **Transcription** is Basic Pitch with the Settings → Transcription choices, on the recording kept in memory
+   (nothing is saved unless you save the result).
+3. **The melody** is the top line of what was played (the bottom line when it was the left hand): at each onset
+   the highest note, each note cut where the next begins. Notes that are only an overtone of a louder note struck
+   with them (an octave, an octave and a fifth, or two octaves above, under three quarters as loud) go first:
+   Basic Pitch reports them on synthesized and real piano notes alike. The downbeat is the count-in's, moved by up
+   to half a beat to where most notes start (input latency, or playing a little behind the click), and notes snap
+   to eighths (or sixteenths) from it. Notes before it make a pickup bar; empty bars at the start are dropped.
+4. **The key** is found from the melody (Krumhansl–Schmuckler, as the Chords section) unless chosen.
+5. **The chords** (one per bar, or two in 4/4 and 2/4) are chosen together for the whole melody (Viterbi). Each
+   chord of the palette is scored against the melody in its span: its chord tones fit; 9ths and 6ths are tolerated;
+   a note a semitone above a chord tone, or the 4th over a major chord, clashes. A note counts by how long it sounds
+   in the span, more on the span's first beat and other beats, less when it sounds on from before; a short note
+   between beats that clashes is a passing note and counts a third as much. Moves between chords are scored by
+   function (tonic → subdominant → dominant → tonic is good, dominant → subdominant poor), a root falling a fifth,
+   keeping the chord (more inside a bar than across a bar line) and secondary dominants that resolve. The melody
+   starts on the tonic if it can and ends on it (or on the dominant, a half cadence).
+   Palettes: *Three chords* (I IV V, or i iv V), *Diatonic* (the key's triads; vii° and ii° in minor rarely),
+   *Sevenths* (the key's seventh chords, V7 dominant), *Colour* (diatonic plus V7/V, V7/vi, V7/ii, V7/IV, iv and
+   ♭VII borrowed, Vsus4 in major; V7/V, V7/iv, IV, v and ♭II in minor).
+6. **The accompaniment**, for the other hand, in a style: *Block chords* (held), *Open fifths* (root and fifth,
+   left hand only), *Oom-pah* (bass, chord, fifth, chord; a waltz in 3/4; in the right hand, the chords off the
+   beat), *Broken chords* (Alberti: low, high, middle, high in eighths), *Arpeggio* (rolling eighths, 1-5-8-10 in the
+   left hand), *Pulsing eighths*. Chords are close-voiced, each the inversion nearest the one before (the first in
+   root position), the left hand between B2 and E4 and under the melody, the right hand above a left-hand melody.
+7. **The score** is a grand staff drawn by [abcjs](https://www.abcjs.net/) (loaded only by the practice modes):
+   the chord symbols above the treble staff where the chord changes, the melody on the staff of the hand that
+   played it, the accompaniment on the other. Notes are spelled for the key (♯4, ♭7, and the raised 6th and 7th
+   in minor), accidentals written where the key signature and the bar do not already give them, and values split
+   and tied as a reader expects (only whole beats cross a beat, a half note from beat 1 or 3 in 4/4). The chips
+   above it show the chords and numerals.
+8. **Play** plays the melody, the accompaniment or both with the built-in piano at 1×, 0.75× or 0.5×, marking the
+   bar that plays. **Save to notebook** puts both on the open notebook as a sketch (like chords recorded on the
+   circle of fifths) at their tempo.
+
+### Left hand
+
+Play a melody with the right hand; the chord for the left hand appears as you play.
+
+- **Listening.** The microphone goes to an audio worklet, which passes it on in blocks to a worker running
+  [JIT-MPE](https://github.com/Frieve-A/jit-mpe) (system S, see [Architecture](docs/ARCHITECTURE.md#3c-practice-modes-srclibpractice-srclibmpe)),
+  which reports the sounding notes every 20 ms, 80 ms after the sound (its 4-frame head). A note starts after two
+  active frames and ends after three silent ones; one struck again while it sounds is split where the model's
+  onset head rises. Notes from a key up (C4 by default, *Hands split at*) are the melody, below it the left hand.
+- **With a beat** (default): a bar of count-in clicks at the tempo, then a chord per bar (or half bar). During a bar
+  its chord is the best for the melody heard in it so far, given the chord before (until a note is heard, the move
+  likeliest after it); at the bar's end it is kept. The click can stay on (it is unpitched and the model ignores it)
+  or stop after the count-in. Beat dots and the bar number follow.
+- **Free**: no beat. The chord follows the last four melody notes, weighted by how long they sound, and changes
+  only when another chord fits the notes since the current one began clearly better and the current one has lasted
+  0.7 s.
+- **The key** is chosen in *Chords and style*, or found from the melody: once eight notes give it with some
+  confidence, then changed only when another key wins three checks in a row clearly. Until then, chords come from
+  all major and minor triads by fit alone, and "finding the key…" is shown.
+- **What is shown**: the chord's symbol, numeral and name, the left hand's keys, the chord likely next, and how
+  many of its notes the left hand is playing (green, *Playing it ✓*, when all of them are heard). The score shows the
+  last bars (two on a phone, four on a tablet): the melody heard, snapped to eighths, and the left hand in the
+  chosen style under it, with chord symbols; in free mode, each chord as a bar with the melody heard over it. The
+  **keyboard** along the bottom (C2–C5 on a phone, C2–C6 wider) marks the keys of the left hand's position with
+  finger numbers (green once heard), the melody's keys in blue, and other keys heard as dots.
+- **Fingering**: every choice of fingers in order is scored by how far each pair of neighbouring fingers (and the
+  outer two) must stretch against a comfortable span for that pair, so the textbook fingerings come out (5-3-1 for
+  a root-position or first-inversion triad, 5-2-1 for a second inversion or 1-5-8, 5-3-2-1 for a seventh chord);
+  wider than an octave is marked *stretch*.
+- **Chords and style** (the sliders button): key, palette (as in Accompaniment), the left-hand style (as in
+  Accompaniment), voicing (nearest inversion or root position), time, chords per bar, click, and the split.
+- If the device cannot keep up with the model, audio is skipped and a note says so.
 
 ## The notebook canvas (this branch)
 
@@ -406,7 +492,9 @@ the editor fixes individual splits by hand.
 src/                         Svelte + TypeScript UI and engines
   lib/capture/               Capture Engine contract + native (iOS) and web backends
   lib/transcription/         TranscriptionEngine contract + Basic Pitch (worker)
-  lib/music/                 Chords, key, voicings (piano, guitar), MIDI, summaries, note helpers, synth
+  lib/music/                 Chords, key, voicings (piano, guitar), MIDI, summaries, note helpers, synth; for the
+                             practice modes: harmoniser, accompaniment styles, quantising, fingering, ABC notation
+  lib/mpe/                   JIT-MPE in TypeScript (frontend, model, streaming, worker), note tracker
   lib/playback/              Web Audio playback engine, take decoding, time stretch, video follower
   lib/library/               Sketch Library client (Tauri) + in-memory dev backend
   lib/pipeline/              Background processing queue
@@ -415,14 +503,17 @@ src/                         Svelte + TypeScript UI and engines
   lib/state/                 App state and the capture flow
   lib/watch/                 Receiving recordings from the Apple Watch app
   lib/samples/               Sample library: settings, cutting from recordings, rendering, the sampler voice
+  lib/practice/              Practice modes: live microphone input, clicks, Accompaniment's pipeline, Left hand's coach
   lib/ui/                    Components (notebook canvas, minimap, rhythm pads, recorder, sketch view, piano roll,
-                             sample library and editor…), the space bar and page zoom (transport.ts)
+                             sample library and editor…), the space bar and page zoom (transport.ts); the main
+                             screen (HomeView); practice/ has the two modes, the score (abcjs) and the keyboard
 src-tauri/                   Rust app: Sketch Library (SQLite + files), Watch receiver, IPC commands
 plugins/tauri-plugin-capture Native capture plugin (Swift/AVFoundation on iOS)
 plugins/tauri-plugin-watch-link  Apple Watch receivers on iOS (Bluetooth LE, WatchConnectivity)
 watch-app/                   Apple Watch app (SwiftUI) and the EarbudLink protocol package
 docs/                        Architecture and iOS guides
-scripts/                     Model copy, test-audio generator, end-to-end smoke tests
+public/models/jit-mpe/       JIT-MPE system S weights and calibration (seed 1, MIT)
+scripts/                     Model copy, test-audio generators, end-to-end smoke tests, the JIT-MPE reference script
 ```
 
 See **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for module boundaries, data flow and extension points.
@@ -462,8 +553,17 @@ npm run smoke:listen     # saved Take/Notes/Both choice, canvas audio and previe
 ```
 
 ```bash
+npm run smoke:practice   # the main screen; Accompaniment (record with a fake microphone, transcribe, chords, styles, left-hand melody, save); Left hand with a beat and free (JIT-MPE in the worker, chords, fingers, played chord) (needs npm run dev)
+```
+
+```bash
 npm run smoke:samples    # space bar, a fresh audio context after the page was hidden, the always-editing roll and its auditions, waveform → library, Use sample, the library and editor, the rhythm view (four pads, bars side by side, a pad's sample), guitar previews, page zoom
 ```
+
+The smoke tests open the canvas at `#/notebook` (the app now opens on the main screen).
+
+`src/lib/mpe/mpe.test.ts` checks the JIT-MPE port against outputs of the PyTorch model, written by
+`scripts/jit-mpe-reference.py` (its header says how to run it again).
 
 On this branch `smoke:browser` records from the canvas and opens the sketch with a double-tap, and `smoke:playback`
 and `smoke:edit` open the demo notebook's first sketch; the four-track part of `smoke:playback` is gone with the
@@ -555,12 +655,29 @@ used before the Web Audio player), so both fail at that step.
   touch moves, ctrl + wheel and ⌘/Ctrl + − = 0. The canvas and piano rolls zoom with their own pinch and wheel handling.
 - **Guitar previews** are recordings of one guitar (Fluid R3, see `public/sounds/guitar/README.md`); chords tapped on
   the circle of fifths and recorded as a sketch are still played by the built-in piano.
+- **Practice modes** have been run in Chromium with a WAV file as the microphone, not with a piano in a room or
+  on a device. Both use the web view's microphone (getUserMedia), not the iOS capture plugin: on iOS that needs
+  WKWebView's microphone access in the Tauri app, which has not been tried. JIT-MPE took 12 ms per 20 ms frame in
+  Node and about 18–19 ms in headless Chromium on a 2.1 GHz Xeon (one thread); a slower device skips audio and says
+  so. Its accuracy on a real piano with pedal, and how often it hears harmonics as notes, is not measured here.
+- **Accompaniment**: the melody's rhythm is snapped to eighths or sixteenths (no triplets, no 6/8). Chords are
+  chosen from the melody alone, one or two per bar; a melody with fast harmonic rhythm or chromatic harmony gets the
+  nearest diatonic reading. The accompaniment's octave can collide with a very low right-hand melody (the left hand
+  then stays under B3 and may overlap it). Sixteenths and long ties make dense notation on a phone.
+- **Left hand**: suggestions follow the melody heard so far in a bar, so the chord can change during the bar until
+  it is clear. With a beat, the bars start at the count-in's downbeat; playing ahead or behind the click by more
+  than a beat moves the melody into the next bar. A left hand playing above the split is taken as melody. Free mode
+  writes the melody without rhythm (a quarter per note). Until the key is found (eight melody notes), chords come
+  from all major and minor triads by fit alone, which can show an unexpected chord for a moment (an E major was
+  seen once in the smoke test while the bars and the melody were out of step).
 - **Rhythm sketches**: tempo detection from taps needs about eight taps on a
   steady beat; with fewer, the median gap between taps is taken as the beat (folded into 70–160 BPM) and can be off
   by double or half, which the editor's tempo fixes. Only 4/4 and 16th notes.
 
 ## License
 
-MIT for Earbud's own code. Basic Pitch (model and library) is Apache-2.0, © Spotify AB. The guitar samples in
+MIT for Earbud's own code. Basic Pitch (model and library) is Apache-2.0, © Spotify AB. JIT-MPE's model code
+(ported to TypeScript in `src/lib/mpe`) and the released weights in `public/models/jit-mpe/` are MIT, © Yoshiyuki
+Kobayashi (Frieve-A); see `public/models/jit-mpe/LICENSE`. abcjs is MIT, © Paul Rosen and Gregory Dyke. The guitar samples in
 `public/sounds/guitar/` come from the Fluid (R3) General MIDI SoundFont by Frank Wen (MIT), as rendered by
 [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts) (CC BY 3.0).

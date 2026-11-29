@@ -230,7 +230,7 @@
 
 <div class="library">
   <header class="bar">
-    <button class="icon-button" onclick={() => app.goHome()} aria-label="Back to the notebook"><Icon name="back" /></button>
+    <button class="icon-button" onclick={() => app.backToNotebook()} aria-label="Back"><Icon name="back" /></button>
     <h1 class="serif">Samples</h1>
     <span class="count tabular">{samples.length || ''}</span>
   </header>

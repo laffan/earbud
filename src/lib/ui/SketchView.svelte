@@ -717,7 +717,7 @@
 <div class="sketch-view">
   <header class="bar">
     <div class="bar-row">
-    <button class="icon-button" onclick={() => app.goHome()} aria-label="Back to the notebook">
+    <button class="icon-button" onclick={() => app.backToNotebook()} aria-label="Back to the notebook">
       <Icon name="back" />
     </button>
     {#if detail}

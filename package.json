@@ -23,7 +23,8 @@
     "smoke:notebook": "node scripts/notebook-check.cjs",
     "smoke:watch": "node scripts/watch-link-smoke.mjs",
     "fake-watch": "node scripts/fake-watch.mjs",
-    "smoke:samples": "node scripts/samples-check.cjs"
+    "smoke:samples": "node scripts/samples-check.cjs",
+    "smoke:practice": "node scripts/practice-check.cjs"
   },
   "license": "MIT",
   "dependencies": {
@@ -32,6 +33,7 @@
     "@tauri-apps/plugin-dialog": "^2.8.0",
     "@tensorflow/tfjs": "^4.22.0",
     "@tonejs/midi": "^2.0.28",
+    "abcjs": "^6.7.3",
     "onnxruntime-web": "^1.22.0",
     "tonal": "^6.5.1"
   },
