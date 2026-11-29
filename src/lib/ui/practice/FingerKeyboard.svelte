@@ -1,7 +1,8 @@
 <script lang="ts">
   /**
    * A keyboard across the bottom of the screen: the keys to play marked with their finger numbers, the keys heard
-   * marked as dots (filled where they match a key to play), and the melody's keys tinted. The C keys are named.
+   * marked as dots (filled where they match a key to play), the melody's keys tinted, and keys that would complete
+   * a chord outlined. The C keys are named.
    */
   import { isBlackKey } from '../../music/notes';
 
@@ -15,10 +16,12 @@
     heard?: number[];
     /** Melody keys (the other hand). */
     melody?: number[];
+    /** Keys that would complete a chord (outlined). */
+    ghost?: number[];
     label?: string;
   }
 
-  let { low, high, play, heard = [], melody = [], label = 'Keyboard' }: Props = $props();
+  let { low, high, play, heard = [], melody = [], ghost = [], label = 'Keyboard' }: Props = $props();
 
   const WHITE_W = 24;
   const WHITE_H = 110;
@@ -46,6 +49,7 @@
   const playing = $derived(new Map(play.map((k) => [k.pitch, k.finger])));
   const heardSet = $derived(new Set(heard));
   const melodySet = $derived(new Set(melody));
+  const ghostSet = $derived(new Set(ghost));
   const octave = (p: number) => Math.floor(p / 12) - 1;
 </script>
 
@@ -87,6 +91,9 @@
     {#if finger !== undefined}
       <circle {cx} {cy} r="10" class="finger" class:hit={heardSet.has(k.pitch)} />
       {#if finger > 0}<text x={cx} y={cy + 4.5} class="finger-number">{finger}</text>{/if}
+    {:else if ghostSet.has(k.pitch)}
+      <circle {cx} {cy} r="9" class="ghost" />
+      <text x={cx} y={cy + 4.5} class="ghost-plus">+</text>
     {:else if heardSet.has(k.pitch)}
       <circle {cx} cy={cy + (black ? 0 : 6)} r="5" class="heard" class:on-melody={melodySet.has(k.pitch)} />
     {/if}
@@ -141,6 +148,18 @@
   }
   .heard {
     fill: var(--ink-3);
+  }
+  .ghost {
+    fill: var(--paper-raised);
+    stroke: var(--chord);
+    stroke-width: 2;
+    stroke-dasharray: 3 2;
+  }
+  .ghost-plus {
+    font-size: 14px;
+    font-weight: 700;
+    fill: var(--chord);
+    text-anchor: middle;
   }
   .heard.on-melody {
     fill: var(--note);

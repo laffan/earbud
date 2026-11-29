@@ -113,7 +113,8 @@ export type View =
   | { name: 'reference' }
   | { name: 'samples' }
   | { name: 'accompaniment' }
-  | { name: 'lefthand' };
+  | { name: 'lefthand' }
+  | { name: 'chords' };
 
 /** How a sketch is sliced in two (see `slice.ts`): crops of a recording, or a rhythm's two halves. */
 export type SlicePlan =
@@ -226,6 +227,7 @@ const VIEW_HASHES: Record<Exclude<View['name'], 'sketch' | 'home'>, string> = {
   samples: '#/samples',
   accompaniment: '#/accompaniment',
   lefthand: '#/left-hand',
+  chords: '#/chords',
 };
 
 function viewFromHash(): View {
@@ -862,7 +864,7 @@ export class AppState {
   }
 
   /** A practice mode from the main screen. */
-  openMode(mode: 'accompaniment' | 'lefthand') {
+  openMode(mode: 'accompaniment' | 'lefthand' | 'chords') {
     this.navigate({ name: mode });
   }
 

@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { app } from './lib/state/app.svelte';
   import AccompanimentView from './lib/ui/practice/AccompanimentView.svelte';
+  import ChordView from './lib/ui/practice/ChordView.svelte';
   import ExportSheet from './lib/ui/ExportSheet.svelte';
   import HomeView from './lib/ui/HomeView.svelte';
   import LeftHandView from './lib/ui/practice/LeftHandView.svelte';
@@ -49,6 +50,8 @@
     <AccompanimentView />
   {:else if app.view.name === 'lefthand'}
     <LeftHandView />
+  {:else if app.view.name === 'chords'}
+    <ChordView />
   {:else if app.ready}
     <HomeView />
   {/if}

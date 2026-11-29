@@ -10,7 +10,7 @@ to play them on piano or guitar, correct the notes on a piano roll, add text not
 and a MIDI file.
 
 It is meant to feel like a notebook, not a digital audio workstation. On this branch it is also a place to
-practise: the main screen leads to the notebooks and to two practice modes (Accompaniment and Left hand).
+practise: the main screen leads to the notebooks and to three practice modes (Accompaniment, Left hand and Chords).
 
 - **Capture first**: one tap, no setup screens. Permission prompts appear only the first time.
 - **Offline**: recording, storage, transcription (Basic Pitch, bundled) and playback need no network.
@@ -28,6 +28,7 @@ Built with Tauri 2, Svelte 5 + TypeScript, Rust + SQLite, Swift + AVFoundation (
 | Main screen (this branch): the notebooks as cards, practice modes along the bottom; the canvas moved to `#/notebook` | Done; checked in Chromium (`npm run smoke:practice`, and the other smoke tests now open `#/notebook`) |
 | Accompaniment mode (this branch): record a melody after a bar of count-in (or take a sketch's notes), choose the hand that played it, the accompaniment's style, chords and harmonic rhythm; the score (grand staff, chord symbols) plays and saves to a notebook | Done, unit tested (melody line, quantising, harmoniser, styles, ABC); checked in Chromium with a fake microphone; not yet on a device |
 | Left hand mode (this branch): JIT-MPE listens live; the left-hand chord for the melody, its name, the score, and the keys with finger numbers; marks the chord as played when it is heard | Done, unit tested (the port against PyTorch, the tracker on synthesized playing, the coach); checked in Chromium with a fake microphone; not yet on a device, where speed and microphone access are unconfirmed |
+| Chord mode (this branch): the chord sounding now, named large with its inversion, numeral and other names, kept until another is played; *Possible chords* lists what the keys could become and outlines the missing keys; the chords played as a bar each | Done, unit tested (naming, the follower: rolled chords, pedal, letting go); checked in Chromium with a fake microphone; not yet on a device |
 | JIT-MPE in TypeScript (this branch): system S of [JIT-MPE](https://github.com/Frieve-A/jit-mpe) ported to run frame by frame in a worker | Matches the PyTorch model (features, logits and calibrated decisions on a test signal); 12 ms per 20 ms frame in Node, about 18–19 ms in headless Chromium on the same 2.1 GHz Xeon |
 | Notebook canvas (this branch): notebooks, free placement on a timeline, long-press to create, playhead plays what it crosses, minimap, repeat range | Done, checked in Chromium (`npm run smoke:notebook`); not yet run on an iPhone |
 | Rhythm sketches (this branch): four pads, tempo detected from the taps, 16th-note step sequencer, repeat by dragging, export as audio and MIDI drums | Done, unit tested; checked in Chromium |
@@ -187,6 +188,37 @@ Play a melody with the right hand; the chord for the left hand appears as you pl
 - **Chords and style** (the sliders button): key, palette (as in Accompaniment), the left-hand style (as in
   Accompaniment), voicing (nearest inversion or root position), time, chords per bar, click, and the split.
 - If the device cannot keep up with the model, audio is skipped and a note says so.
+
+### Chords
+
+Play a chord; its name appears, large, in the middle, and stays until another chord is played.
+
+- **Listening** is as in Left hand (JIT-MPE in a worker, the same note tracker).
+- **Naming** (`src/lib/music/chordId.ts`): the chord whose tones are exactly the pitch classes sounding, among the
+  19 qualities the Chords section knows (a seventh or ninth chord may leave out its fifth, marked *no fifth*); the
+  root must be played. When the same keys have several names (C E G A is C6 and Am7/C), the one with its root in
+  the bass and the commoner quality wins, and the others are shown as *also …*. A bass that is not the root is
+  written after a slash and named: first inversion (third in the bass), second (fifth), third (seventh), or
+  "D in the bass". Two keys a fifth apart, the root below, are a power chord (C5). The numeral in the key is shown
+  once the key is known: chosen (sliders button), or found from what is played (after twelve notes, then changed
+  only when another key wins three checks in a row clearly). The keys are listed, spelled for the key.
+- **When the chord changes**: a new chord replaces the one shown only when it contains a key struck after the
+  shown one was (letting keys go one by one never renames it), and only after it has stayed the same for 0.1 s (a
+  chord rolled or struck unevenly is named once, whole; a slow roll is named as it grows). When keys of the shown
+  chord are still ringing (a held pedal) and the keys struck since make a chord on their own, that chord is the
+  one played. A fuller voicing of the same chord updates its keys without counting as a new chord.
+- **Possible chords** (the toggle in the header): the chords that contain every key sounding and need one or two
+  more notes, likeliest first (fewer missing notes, commoner qualities, the root played, the root in the bass), up to
+  six, each with the notes it needs ("add B♭"). Tap one to see its missing keys outlined on the keyboard, in the
+  octave nearest the keys played. With the toggle on, two keys (an interval, e.g. "C–E, major third") and keys that
+  are no named chord (with the closest chord and the keys it leaves out) are shown too; with it off, only named
+  chords replace the one shown.
+- **The score** writes the last chords played (four on a phone, eight wider) a bar each, as whole notes: keys from
+  the split (C4 by default) up on the treble staff, the rest on the bass staff, with chord symbols; the chord shown
+  is marked. *Clear* empties it.
+- **The keyboard** marks the chord's keys as played, with finger numbers for each hand (left below the split, right
+  from it, as in Left hand), keys sounding now as dots, and moves to take in the chord (two and a half octaves on a
+  phone, four wider).
 
 ## The notebook canvas (this branch)
 
@@ -493,7 +525,8 @@ src/                         Svelte + TypeScript UI and engines
   lib/capture/               Capture Engine contract + native (iOS) and web backends
   lib/transcription/         TranscriptionEngine contract + Basic Pitch (worker)
   lib/music/                 Chords, key, voicings (piano, guitar), MIDI, summaries, note helpers, synth; for the
-                             practice modes: harmoniser, accompaniment styles, quantising, fingering, ABC notation
+                             practice modes: harmoniser, accompaniment styles, quantising, fingering, ABC notation,
+                             naming a chord from its keys (chordId)
   lib/mpe/                   JIT-MPE in TypeScript (frontend, model, streaming, worker), note tracker
   lib/playback/              Web Audio playback engine, take decoding, time stretch, video follower
   lib/library/               Sketch Library client (Tauri) + in-memory dev backend
@@ -503,7 +536,8 @@ src/                         Svelte + TypeScript UI and engines
   lib/state/                 App state and the capture flow
   lib/watch/                 Receiving recordings from the Apple Watch app
   lib/samples/               Sample library: settings, cutting from recordings, rendering, the sampler voice
-  lib/practice/              Practice modes: live microphone input, clicks, Accompaniment's pipeline, Left hand's coach
+  lib/practice/              Practice modes: live microphone input, clicks, the key follower, Accompaniment's pipeline,
+                             Left hand's coach, Chord mode's follower
   lib/ui/                    Components (notebook canvas, minimap, rhythm pads, recorder, sketch view, piano roll,
                              sample library and editor…), the space bar and page zoom (transport.ts); the main
                              screen (HomeView); practice/ has the two modes, the score (abcjs) and the keyboard
@@ -553,7 +587,7 @@ npm run smoke:listen     # saved Take/Notes/Both choice, canvas audio and previe
 ```
 
 ```bash
-npm run smoke:practice   # the main screen; Accompaniment (record with a fake microphone, transcribe, chords, styles, left-hand melody, save); Left hand with a beat and free (JIT-MPE in the worker, chords, fingers, played chord) (needs npm run dev)
+npm run smoke:practice   # the main screen; Accompaniment (record with a fake microphone, transcribe, chords, styles, left-hand melody, save); Left hand with a beat and free (JIT-MPE in the worker, chords, fingers, played chord); Chords with and without possible chords (needs npm run dev)
 ```
 
 ```bash
@@ -670,6 +704,14 @@ used before the Web Audio player), so both fail at that step.
   writes the melody without rhythm (a quarter per note). Until the key is found (eight melody notes), chords come
   from all major and minor triads by fit alone, which can show an unexpected chord for a moment (an E major was
   seen once in the smoke test while the bars and the melody were out of step).
+- **Chords**: the chord is named from what JIT-MPE hears, so a harmonic it reports as a key (an octave above a low
+  bass key was heard in the smoke test) is part of the chord. An octave adds no pitch class, so the name stays; a
+  third harmonic (an octave and a fifth up) would add the fifth's, which could make two keys read as a chord. That
+  has not been seen in the tests, and has not been measured on a real piano. A key held from the chord
+  before is taken as part of the new chord unless the new keys make a chord without it, so a bass held on
+  purpose under a new chord is dropped from its name when that happens. Only the 19 qualities above (and power
+  chords) are named: 11th and 13th chords, altered dominants and clusters show as no named chord (with the
+  closest).
 - **Rhythm sketches**: tempo detection from taps needs about eight taps on a
   steady beat; with fewer, the median gap between taps is taken as the beat (folded into 70–160 BPM) and can be off
   by double or half, which the editor's tempo fixes. Only 4/4 and 16th notes.

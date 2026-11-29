@@ -228,7 +228,7 @@ Pure TypeScript, no UI or platform dependencies, unit tested.
 
 ## 3c. Practice modes (`src/lib/practice`, `src/lib/mpe`)
 
-Two modes reached from the main screen (`HomeView`), each a view in `src/lib/ui/practice/`. Neither touches the
+Three modes reached from the main screen (`HomeView`), each a view in `src/lib/ui/practice/`. Neither touches the
 library until a result is saved, and neither uses the capture engine: they read the microphone through
 `LiveInput` (getUserMedia with echo cancellation, noise suppression and gain control off; an audio worklet, or a
 ScriptProcessorNode, passing blocks of 1024 samples to the page and/or a MessagePort). The worklet also reports the
@@ -251,6 +251,10 @@ context) share a clock.
 - `fingering.ts`: every ordered choice of fingers scored against comfortable spans per finger pair.
 - `notation.ts`: spelling for the key, the key signature, accidentals per bar and staff position, note values split
   and tied by metre, chord events, beaming by beat, and the two-voice grand-staff ABC (`%%score {RH | LH}`).
+- `chordId.ts` (Chord mode): every root × quality of `chords.ts` against the pitch classes of the keys: exact names
+  (no extra and no missing tone, or only the fifth of a seventh or ninth chord; root played), ranked by quality
+  rarity and root in the bass; possible chords (no extra tone, one or two missing); the closest chord when none is
+  exact; intervals and power chords for two keys; inversion, words and numeral helpers (tested in `chordId.test.ts`).
 
 **Accompaniment** (`practice/arrange.ts`): transcription (Basic Pitch on a WAV blob URL of the recording) →
 melody line → downbeat → grid → key → `harmonize` → `accompany` → ABC, recomputed when a choice changes. Playback
@@ -264,6 +268,13 @@ page, `NoteTracker` turns frames into notes (2 frames on, 3 off, a rise of the o
 `LeftHandCoach` (`practice/leftHand.ts`) holds the notes on the audio clock, splits the hands, finds the key, chooses
 chords per segment (with a beat) or by a sliding window with hysteresis (free), voices and fingers them, and writes
 the ABC of the bars in view. The view polls the coach every animation frame.
+
+**Chords**: the same `LiveMpe` and `NoteTracker` feed `ChordFollower` (`practice/chordMode.ts`), which reads the keys
+held now with `readChord` every animation frame and keeps the chord shown until a different one appears that
+contains a key struck after the shown one and stays for 0.1 s; keys of the shown chord still ringing are left out
+when the keys struck since make a chord alone (a held pedal). It also finds the key (`KeyFollower`, shared with the
+Left hand coach) and writes the last chords as a bar each. `chordMode.test.ts` covers letting keys go, rolled
+chords, the pedal and possible chords.
 
 **JIT-MPE in TypeScript** (`src/lib/mpe`, port of [Frieve-A/jit-mpe](https://github.com/Frieve-A/jit-mpe), MIT):
 

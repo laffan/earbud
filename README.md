@@ -4,7 +4,7 @@ Recordings and audio imports use Basic Pitch by default. To try Dettato on one t
 
 ## Main screen and practice modes
 
-The app now opens on a main screen: your notebooks, and two practice modes along the bottom.
+The app now opens on a main screen: your notebooks, and three practice modes along the bottom.
 
 - **Accompaniment**: record a short melody after a bar of count-in, or take a sketch's notes. Choose which hand
   played it and a style for the other hand: block chords, open fifths, oom-pah, broken chords, arpeggio or pulsing
@@ -14,8 +14,12 @@ The app now opens on a main screen: your notebooks, and two practice modes along
   a real-time pitch model running on the device, and suggests the left-hand chord as you play. It shows the chord's
   name, the sheet music, and the keys with finger numbers on a keyboard at the bottom. Its chords, style, key and
   timing (with a beat or free) are set from its sliders button.
+- **Chords**: play a chord and Earbud names it, large, with its inversion, its numeral in the key and other names
+  for the same keys. It stays on screen until you play another chord. Turn on *Possible chords* to see what the
+  keys could become with one or two more notes (three notes of a seventh chord, say), with the missing keys
+  outlined on the keyboard. The chords you play are written below as sheet music.
 
-Both use the browser's microphone and have only been tried in Chromium with a recorded file as the microphone.
+All three use the browser's microphone and have only been tried in Chromium with a recorded file as the microphone.
 Details: [README-TECHNICAL.md](README-TECHNICAL.md#the-main-screen-and-the-practice-modes-this-branch).
 
 ## Standalone iPhone and iPad

@@ -4,6 +4,7 @@
  * - twinkle-rh.wav: "Twinkle, twinkle" in C at 80 BPM in the right hand, after `lead` seconds (default 3.4).
  * - lefthand.wav: a melody over C, F, G, C at 72 BPM (a bar each, after 4 s), the left hand playing each chord
  *   softly from its second beat.
+ * - chords.wav: block chords two seconds apart from 2 s: C, Am7, F/A, G7, then the interval C–E.
  *
  *   node scripts/make-practice-audio.mjs <dir> [lead] [lead-left-hand]
  */
@@ -58,4 +59,15 @@ bars.forEach((bar, b) => {
   for (const p of lh[b]) tones.push({ pitch: p, start: off2 + (b * 4 + 1) * q2, end: off2 + (b * 4 + 3.9) * q2, gain: 0.07 });
 });
 writeFileSync(`${outDir}/lefthand.wav`, wav(synthesize(tones, off2 + 16 * q2 + 1.5)));
+// Chord mode: each held 1.6 s, struck 2 s apart.
+const chordList = [
+  [48, 52, 55, 60],
+  [45, 48, 52, 55],
+  [45, 53, 60],
+  [43, 47, 50, 53],
+  [60, 64],
+];
+const chordTones = [];
+chordList.forEach((keys, i) => keys.forEach((pitch, j) => chordTones.push({ pitch, start: 2 + i * 2 + j * 0.01, end: 3.6 + i * 2, gain: 0.11 })));
+writeFileSync(`${outDir}/chords.wav`, wav(synthesize(chordTones, 2 + chordList.length * 2 + 1)));
 console.log('written');

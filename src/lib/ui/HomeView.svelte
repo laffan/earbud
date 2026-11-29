@@ -147,18 +147,25 @@
   <nav class="modes" aria-label="Practice modes">
     <div class="modes-label">Practice</div>
     <div class="mode-row">
-      <button class="mode" onclick={() => app.openMode('accompaniment')}>
+      <button class="mode" onclick={() => app.openMode('accompaniment')} title="Record a melody; get its chords and an accompaniment to play">
         <span class="mode-icon"><Icon name="score" size={26} /></span>
         <span class="mode-text">
           <span class="mode-name">Accompaniment</span>
           <span class="mode-desc">Record a melody; get its chords and an accompaniment to play</span>
         </span>
       </button>
-      <button class="mode" onclick={() => app.openMode('lefthand')}>
+      <button class="mode" onclick={() => app.openMode('lefthand')} title="Play a melody; see the left-hand chord to play under it, live">
         <span class="mode-icon"><Icon name="keys" size={26} /></span>
         <span class="mode-text">
           <span class="mode-name">Left hand</span>
           <span class="mode-desc">Play a melody; see the left-hand chord to play under it, live</span>
+        </span>
+      </button>
+      <button class="mode" onclick={() => app.openMode('chords')} title="Play a chord; see its name, and what it could become">
+        <span class="mode-icon"><Icon name="chord" size={26} /></span>
+        <span class="mode-text">
+          <span class="mode-name">Chords</span>
+          <span class="mode-desc">Play a chord; see its name, and what it could become</span>
         </span>
       </button>
     </div>
@@ -395,19 +402,29 @@
     color: var(--ink-3);
     line-height: 1.3;
   }
-  @media (max-width: 520px) {
+  /* On a phone the modes sit side by side as icon and name; their descriptions are titles. */
+  @media (max-width: 560px) {
+    .mode-row {
+      gap: 8px;
+    }
     .mode {
       flex-direction: column;
-      align-items: flex-start;
+      align-items: center;
       gap: 8px;
-      padding: 12px;
+      padding: 12px 2px;
+      text-align: center;
+    }
+    .mode-text {
+      justify-items: center;
+      width: 100%;
+    }
+    .mode-name {
+      font-size: clamp(0.7rem, 3.05vw, 0.85rem);
+      letter-spacing: -0.01em;
+      overflow-wrap: anywhere;
     }
     .mode-desc {
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
+      display: none;
     }
   }
   .rename {

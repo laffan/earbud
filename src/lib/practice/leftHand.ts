@@ -27,8 +27,9 @@ import {
   type Segment,
   type Suggestion,
 } from '../music/harmony';
-import { detectKey, type Key } from '../music/key';
+import type { Key } from '../music/key';
 import { scoreToAbc } from '../music/notation';
+import { KeyFollower } from './keyFollower';
 import { extractMelody, STEPS_PER_BEAT, type GridNote, type Meter } from '../music/quantize';
 
 export interface CoachOptions {
@@ -117,9 +118,7 @@ export class LeftHandCoach {
   private committed: Committed[] = [];
   private free: { chord: HarmonyChord; since: number } | null = null;
   private freeGroups: { chord: HarmonyChord; since: number; until: number }[] = [];
-  private foundKey: Key | null = null;
-  private keyChallenger: { key: Key; wins: number } | null = null;
-  private keyCheckedAt = 0;
+  private readonly keys = new KeyFollower();
   private lastVoicing: number[] | null = null;
 
   constructor(options: Partial<CoachOptions> = {}) {
@@ -142,9 +141,7 @@ export class LeftHandCoach {
     this.committed = [];
     this.free = null;
     this.freeGroups = [];
-    this.foundKey = null;
-    this.keyChallenger = null;
-    this.keyCheckedAt = 0;
+    this.keys.reset();
     this.lastVoicing = null;
     this.downbeat = downbeat;
   }
@@ -182,33 +179,13 @@ export class LeftHandCoach {
   }
 
   /**
-   * The key chosen, or found from the melody: first once eight notes say it with some confidence (until then
-   * chords are chosen without a key), then changed only when another key has won the last three checks (one per
-   * new melody note) clearly.
+   * The key chosen, or found from the melody (KeyFollower: once eight notes give it, then changed only when another
+   * key wins three checks in a row; until then chords are chosen without a key).
    */
   private key(melody: PianoNote[]): { key: Key; found: boolean } {
     if (this.options.key) return { key: this.options.key, found: false };
-    if (melody.length !== this.keyCheckedAt && melody.length >= 8) {
-      this.keyCheckedAt = melody.length;
-      const est = detectKey(melody.slice(-48));
-      if (est) {
-        const same = this.foundKey && est.tonic === this.foundKey.tonic && est.mode === this.foundKey.mode;
-        if (!this.foundKey) {
-          if (est.confidence > 0.25) this.foundKey = { tonic: est.tonic, mode: est.mode };
-        } else if (same) {
-          this.keyChallenger = null;
-        } else {
-          const challenger = this.keyChallenger;
-          const wins = challenger && challenger.key.tonic === est.tonic && challenger.key.mode === est.mode ? challenger.wins + 1 : 1;
-          this.keyChallenger = { key: { tonic: est.tonic, mode: est.mode }, wins };
-          if (wins >= 3 && est.confidence > 0.3) {
-            this.foundKey = this.keyChallenger.key;
-            this.keyChallenger = null;
-          }
-        }
-      }
-    }
-    return { key: this.foundKey ?? C_MAJOR, found: this.foundKey !== null };
+    const found = this.keys.update(melody);
+    return { key: found ?? C_MAJOR, found: found !== null };
   }
 
   /** The best chord for a segment: in the key once it is known, else among all major and minor triads. */

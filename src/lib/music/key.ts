@@ -214,6 +214,11 @@ const QUALITY_WORDS: Record<string, string> = {
   '7sus4': 'seventh, suspended fourth',
 };
 
+/** A quality in words, e.g. `m7` → "minor seventh". */
+export function qualityInWords(quality: string): string {
+  return QUALITY_WORDS[quality] ?? quality;
+}
+
 /** E.g. "A minor seventh, C in the bass". */
 export function chordInWords(chord: Pick<ChordSegment, 'root' | 'quality' | 'bass'>, key: Key | null): string {
   const names = noteNamesFor(key);
