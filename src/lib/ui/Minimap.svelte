@@ -40,10 +40,12 @@
     /** Put the view's centre at a point of the canvas (seconds, canvas px). */
     onnavigate: (time: number, y: number) => void;
     onloopchange: (start: number, end: number, done: boolean) => void;
+    /** Open the looper on the loop range (a button over it). */
+    onlooper?: () => void;
     theme: number;
   }
 
-  let { items, notes = [], view, viewWidth, viewHeight, playhead, loop, onnavigate, onloopchange, theme }: Props = $props();
+  let { items, notes = [], view, viewWidth, viewHeight, playhead, loop, onnavigate, onloopchange, onlooper, theme }: Props = $props();
 
   const HEIGHT = 54;
   const MIN_LOOP = 0.25;
@@ -165,6 +167,19 @@
   }
 </script>
 
+<div class="wrap">
+{#if loop && onlooper}
+  <button
+    class="looper-button"
+    style:left="{Math.min(Math.max(mx((loop.start + loop.end) / 2), 46), Math.max(46, width - 46))}px"
+    onclick={onlooper}
+    aria-label="Open the looper on this loop"
+    title="Looper"
+  >
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="12" r="5" /><circle cx="16" cy="12" r="5" /></svg>
+    Looper
+  </button>
+{/if}
 <div
   class="minimap"
   bind:this={host}
@@ -185,8 +200,30 @@
     <div class="handle end" data-handle="end" style:left="{mx(loop.end)}px" aria-label="Loop end"><span></span></div>
   {/if}
 </div>
+</div>
 
 <style>
+  .wrap {
+    position: relative;
+  }
+  .looper-button {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    transform: translateX(-50%);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px 4px;
+    border: 1px solid var(--accent);
+    border-bottom: none;
+    border-radius: 9px 9px 0 0;
+    background: var(--paper-raised);
+    color: var(--accent);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
   .minimap {
     position: relative;
     border-radius: 9px;

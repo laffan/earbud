@@ -504,8 +504,14 @@ which makes the whole UI testable in Chromium.
   (Notes), or its rhythm hits. The waveform uses recording-only peaks, 100 per second. Notes reflect edits, crop,
   count-in and repeats; repeats after the first are lighter. Only the part in view is drawn.
 - `Minimap.svelte`: the whole notebook, the view (the rest faded by laying the background over it, even-odd fill),
-  the playhead and, with repeat on, the loop's handles. The canvas draws the loop's edges as dashed lines
+  the playhead and, with repeat on, the loop's handles (and, for a set range, the *Looper* tab over it). The canvas draws the loop's edges as dashed lines
   (`.loop-edge`) from the ruler to the bottom.
+- `LooperView.svelte` and `looper.ts`: the looper over a notebook. The session (origin, length, top lane, the loops'
+  sketch ids) lives in `NotebookView`, which records each loop with the canvas recording flow (`recordAudio`, the
+  canvas playing from the loop's start at the downbeat), stops later loops after one cycle, crops them to it
+  (`loopCrop`), sets the notebook's loop range from the first, and moves other items out of the stack's way
+  (`makeRoom`: everything over the range that reaches into or below the stack, moved together, plus what they would
+  land on).
 - `ReferenceView.svelte` (route `#/reference`, from the book button in the notebook's header): *Chords* lists the
   roots in a sidebar and shows the root's 19 chord qualities on one page, each card with `chordInWords`,
   `chordTones` and a `PianoDiagram` or every `GuitarDiagram` from `guitarVoicings` (up to four) side by side, each

@@ -542,6 +542,15 @@ export class AppState {
     }
   }
 
+  /** Play only part of a recording (ms of the recording; nulls for all of it). */
+  async setCrop(id: string, startMs: number | null, endMs: number | null) {
+    try {
+      this.upsert(await this.library.setCrop(id, startMs, endMs));
+    } catch (error) {
+      this.toast(`Could not save the crop: ${errorMessage(error)}`, 'error');
+    }
+  }
+
   /**
    * Slice a sketch into two that stand on their own: a copy becomes the
    * second half, the original keeps the first. A recording's halves play

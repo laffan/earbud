@@ -22,6 +22,11 @@ The app now opens on a main screen: your notebooks, and three practice modes alo
 All three use the browser's microphone and have only been tried in Chromium with a recorded file as the microphone.
 Details: [README-TECHNICAL.md](README-TECHNICAL.md#the-main-screen-and-the-practice-modes-this-branch).
 
+In a notebook, **Create looper** (press and hold the canvas) opens a simple looper: a grid of circles, each one a
+loop. The first loop sets the length; each new one records one cycle over the others. The loops are ordinary
+recordings, stacked on the canvas with the loop range set, so they are there when you close it. A **Looper** tab
+above the minimap opens it on any loop range you set. [Details](README-TECHNICAL.md#looper).
+
 A **metronome** is always at hand: the button beside Settings opens it over any screen, with a dial, a tap pad, a
 swinging wand and a silent setting. [Details](README-TECHNICAL.md#metronome).
 

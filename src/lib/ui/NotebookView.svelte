@@ -68,6 +68,8 @@
   import { registerTransport } from './transport';
   import ImportSheet from './ImportSheet.svelte';
   import Minimap from './Minimap.svelte';
+  import LooperView from './LooperView.svelte';
+  import { cyclePhase, laneY, loopCrop, makeRoom, MIN_LOOP as MIN_LOOPER_LOOP } from './looper';
   import RecordingStrip from './RecordingStrip.svelte';
   import RhythmModal from './RhythmModal.svelte';
   import SettingsSheet from './SettingsSheet.svelte';
@@ -801,12 +803,13 @@
     return best;
   }
 
-  function recordAudio(at: number, canvasY: number) {
+  /** Record onto the canvas from here; `after` hears what was saved. False if recording could not start. */
+  function recordAudio(at: number, canvasY: number, after?: (saved: Sketch | null) => void): boolean {
     createMenu = null;
-    if (!notebook) return;
+    if (!notebook) return false;
     if (!app.canRecord) {
       app.toast('Recording is not available on this device.', 'error');
-      return;
+      return false;
     }
     wakeAudio();
     if (solo) endSolo(false);
@@ -834,16 +837,200 @@
           // What is heard at this instant: the start sounds after the engine's lead and the output latency.
           return engine.heardPosition();
         },
-        onEnd: () => {
+        onEnd: (saved) => {
           engine.pause();
           recordingAt = null;
           applyRange();
           engine.seek(from);
           // The recorder had the audio session: start the canvas's sound afresh on the next tap.
           engine.markStale();
+          after?.(saved);
         },
       },
     });
+    return true;
+  }
+
+  // ------------------------------------------------------------ looper
+
+  /**
+   * A looper session: loops stacked in lanes from `top`, each a recording from `origin`, as long as the first
+   * (`length`). Before the first loop, `origin` is where the looper was made and `length` is null.
+   */
+  let looper = $state<{ origin: number; length: number | null; top: number; ids: string[] } | null>(null);
+  /** A loop is being recorded (from the tap until it is saved). */
+  let looperBusy = $state(false);
+  /** performance.now() at the loop's downbeat. */
+  let looperDownbeat = $state<number | null>(null);
+  let looperStop: number | undefined;
+  /** Volumes of loops muted from the looper, to unmute to. */
+  const unmuted = new Map<string, number>();
+
+  /** From the long-press menu: an empty looper at that point. */
+  function openLooper(at: number, canvasY: number) {
+    createMenu = null;
+    if (!notebook) return;
+    if (solo) endSolo(false);
+    engine.pause();
+    looper = { origin: at, length: null, top: canvasY, ids: [] };
+  }
+
+  /** From the button over the loop range: a looper on it, with what already plays there as its loops. */
+  function openLooperOnLoop() {
+    const range = loopRange;
+    if (!notebook || !range) return;
+    const inside = sketches
+      .filter((s) => spans[s.id].start < range.end - 0.01 && spans[s.id].end > range.start + 0.01)
+      .sort((a, b) => a.canvasY - b.canvasY);
+    const top = inside.length ? inside[0].canvasY : Math.max(0, Math.round(view.scrollY + 40));
+    looper = { origin: range.start, length: range.end - range.start, top, ids: inside.map((s) => s.id) };
+  }
+
+  function closeLooper() {
+    const l = looper;
+    if (!l || looperBusy) return;
+    looper = null;
+    // The stack in view, from its start.
+    if (l.length !== null) view = clampView({ ...view, scrollX: l.origin - (cw * 0.1) / view.pps, scrollY: l.top - 40 });
+  }
+
+  const looperLoops = $derived.by(() => {
+    if (!looper) return [];
+    return looper.ids.flatMap((id) => {
+      const s = items.find((i) => i.id === id);
+      return s ? [{ id, title: titleOf(s), muted: (s.canvasVolume ?? 1) === 0 }] : [];
+    });
+  });
+
+  const looperRecording = $derived.by(() => {
+    if (!looperBusy) return null;
+    const rec = app.recording;
+    const stage: 'starting' | 'counting' | 'recording' | 'saving' =
+      !rec || rec.phase === 'saving'
+        ? 'saving'
+        : rec.countIn
+          ? 'counting'
+          : rec.phase === 'recording' && looperDownbeat !== null
+            ? 'recording'
+            : 'starting';
+    return { stage, beat: rec?.countIn?.beat ?? 0, beats: rec?.countIn?.beats ?? 0, downbeatAt: looperDownbeat };
+  });
+
+  // The downbeat: a later loop stops on its own after one cycle.
+  $effect(() => {
+    const playFrom = app.recording?.playFrom ?? null;
+    if (!looperBusy || playFrom === null) return;
+    untrack(() => {
+      if (looperDownbeat !== null) return;
+      looperDownbeat = performance.now();
+      const length = looper?.length;
+      if (length) {
+        window.clearTimeout(looperStop);
+        looperStop = window.setTimeout(() => {
+          if (looperBusy && app.recording?.phase === 'recording') void app.stopRecording();
+        }, length * 1000 + 200);
+      }
+    });
+  });
+
+  /** Moves what is under the looper's stack (down to lane `last`) out of its way (shown at once). */
+  function looperRoom(last: number): Promise<unknown> {
+    const l = looper;
+    if (!l || l.length === null) return Promise.resolve();
+    const placed = items.map((s) => {
+      const span = spans[s.id];
+      const text = s.kind === 'text';
+      return {
+        id: s.id,
+        start: span.start,
+        end: text ? span.start + (s.canvasW ?? NOTE_W) / view.pps : span.end,
+        y: s.canvasY,
+        height: text ? (s.canvasH ?? 40) : TILE_H,
+      };
+    });
+    const moves = makeRoom(placed, { start: l.origin, end: l.origin + l.length }, l.top, laneY(l.top, last) + TILE_H, new Set(l.ids));
+    const done: Promise<void>[] = [];
+    for (const [id, y] of moves) {
+      const s = items.find((i) => i.id === id);
+      if (s) done.push(app.placeSketch(id, s.canvasXMs, y));
+    }
+    return Promise.all(done);
+  }
+
+  /** The + of the next empty circle: record a loop into the next lane. */
+  function recordLoop() {
+    const l = looper;
+    if (!l || looperBusy || !notebook) return;
+    const k = l.ids.length;
+    looperBusy = true;
+    looperDownbeat = null;
+    // The lane is cleared first (placed at once, saved in the background).
+    void looperRoom(k);
+    // Still inside the tap: the recorder and the canvas's sound may only start here (iOS).
+    if (!recordAudio(l.origin, laneY(l.top, k), (saved) => void finishLoop(saved, k))) looperBusy = false;
+  }
+
+  async function finishLoop(saved: Sketch | null, k: number) {
+    window.clearTimeout(looperStop);
+    looperDownbeat = null;
+    const l = looper;
+    try {
+      if (!saved || !l || !notebook) return;
+      if (l.length === null) {
+        // The first loop sets the length: from its downbeat to where it was stopped.
+        const head = saved.countInMs ?? 0;
+        const length = ((saved.durationMs ?? 0) - head) / 1000;
+        if (length < MIN_LOOPER_LOOP) {
+          app.toast('That loop was too short to repeat. It is on the canvas; record the first loop again.', 'error');
+          return;
+        }
+        const origin = (saved.canvasXMs + head) / 1000;
+        looper = { ...l, origin, length, ids: [saved.id] };
+        await app.setNotebookLoop(notebook.id, Math.round(origin * 1000), Math.round((origin + length) * 1000));
+      } else {
+        // A later loop: exactly one cycle of it plays.
+        const crop = loopCrop(saved.canvasXMs, saved.durationMs ?? 0, l.origin, l.length);
+        if (crop) await app.setCrop(saved.id, crop.startMs, crop.endMs);
+        looper = { ...l, ids: [...l.ids, saved.id] };
+      }
+      repeat = true;
+      await looperRoom(k);
+    } finally {
+      looperBusy = false;
+    }
+  }
+
+  function toggleLooperPlay() {
+    const l = looper;
+    if (!l || l.length === null) return;
+    wakeAudio();
+    if (playing && !solo) {
+      engine.pause();
+      return;
+    }
+    repeat = true;
+    applyRange();
+    engine.seek(l.origin);
+    engine.play();
+    watchStart('looper play');
+  }
+
+  function toggleLoopMute(id: string) {
+    const s = items.find((i) => i.id === id);
+    if (!s) return;
+    const volume = s.canvasVolume ?? 1;
+    if (volume === 0) {
+      app.setVolume(id, unmuted.get(id) ?? 1);
+    } else {
+      unmuted.set(id, volume);
+      app.setVolume(id, 0);
+    }
+  }
+
+  function looperPhase(): number {
+    const l = looper;
+    if (!l || l.length === null || !playing) return 0;
+    return cyclePhase(engine.heardPosition(), l.origin, l.length);
   }
 
   function startImport(at: number, canvasY: number) {
@@ -1188,6 +1375,7 @@
     document.removeEventListener('visibilitychange', onVisibility);
     window.clearTimeout(watchdog);
     window.clearTimeout(holdTimer);
+    window.clearTimeout(looperStop);
     if (lastTap) window.clearTimeout(lastTap.timer);
     if (notebook && viewFor === notebook.id) savedViews.set(notebook.id, { view, repeat });
     engine.dispose();
@@ -1458,6 +1646,7 @@
       loop={repeat ? loopRange : null}
       onnavigate={navigateTo}
       onloopchange={onLoopChange}
+      onlooper={customLoop && !recordingHere && !looper ? openLooperOnLoop : undefined}
       {theme}
     />
     <div class="controls">
@@ -1498,12 +1687,13 @@
 {#if createMenu}
   {@const m = createMenu}
   {@const copied = app.copied}
-  {@const at = placeMenu(m.x, m.y, 232, copied ? 222 : 168)}
+  {@const at = placeMenu(m.x, m.y, 232, copied ? 262 : 208)}
   <div class="popover" role="menu" style:left="{at.left}px" style:top="{at.top}px" aria-label="New sketch at {formatClock(m.at)}">
     <div class="menu-label tabular">New sketch at {formatClockTenths(m.at)}</div>
     <button role="menuitem" onclick={() => recordAudio(m.at, m.canvasY)}><span class="rec-dot" aria-hidden="true"></span> Record audio</button>
     <button role="menuitem" onclick={() => startImport(m.at, m.canvasY)}><Icon name="import" size={18} /> Import audio</button>
     <button role="menuitem" onclick={() => startRhythm(m.at, m.canvasY)}><Icon name="pads" size={18} /> Record rhythm</button>
+    <button role="menuitem" onclick={() => openLooper(m.at, m.canvasY)}><Icon name="loop" size={18} /> Create looper</button>
     {#if copied}
       <div class="menu-sep"></div>
       <button role="menuitem" onclick={() => paste(m.at, m.canvasY)}>
@@ -1548,6 +1738,21 @@
     {/if}
     <button role="menuitem" class="danger" onclick={() => askDelete(s.id)}><Icon name="trash" size={18} /> Delete</button>
   </div>
+{/if}
+
+{#if looper}
+  <LooperView
+    loops={looperLoops}
+    length={looper.length}
+    playing={playing && !solo}
+    recording={looperRecording}
+    phase={looperPhase}
+    onrecord={recordLoop}
+    onstop={() => void app.stopRecording()}
+    ontoggleplay={toggleLooperPlay}
+    onmute={toggleLoopMute}
+    onclose={closeLooper}
+  />
 {/if}
 
 {#if importAt}

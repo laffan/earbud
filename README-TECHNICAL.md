@@ -37,6 +37,7 @@ Built with Tauri 2, Svelte 5 + TypeScript, Rust + SQLite, Swift + AVFoundation (
 | Sample library (this branch): cut a passage from a sketch's waveform (Ctrl + drag, or a 2 s hold), a grid of samples that play on tap, an editor (trim, envelope, level, tone, reverb, transpose, reverse, root note); rhythm pads and a sketch's notes can play samples | Done, unit tested (TS: pitch detection, settings, cutting, the sampler; Rust: storage); checked in Chromium (`npm run smoke:samples`); not yet on a device |
 | Space bar, play after returning to the app, page zoom (this branch): space plays and pauses whatever is in front; every view starts a fresh audio context in the tap after the app was in the background; only the canvas and piano rolls zoom | Done, unit tested (space bar, context renewal); checked in Chromium; the background case is simulated there, not yet confirmed on an iPhone |
 | Guitar chord previews (this branch): recorded steel-string guitar notes, strummed | Done, unit tested (zones, strum); checked in Chromium |
+| Looper (this branch): full-screen circle grid, first loop sets the length, later loops one cycle each, stacked on the canvas with room made, opened from the menu or over a loop range | New: the arithmetic (lanes, making room, crops) unit tested; not yet run in a browser or on a device |
 | Text notes on the canvas (this branch): double-tap to write, markdown, move and resize, emoji-only notes large and on the minimap | Done, unit tested (markdown, storage); checked in Chromium |
 | Sketch volume and Slice (this branch): a volume slider in the sketch menu, shown as a bar on the sketch's left; Slice cuts a recording or a rhythm into two sketches | Done, unit tested (Rust storage, slice geometry); checked in Chromium |
 | Reference section (this branch): every chord of a root on one page with piano and guitar diagrams (all shapes); circle of fifths that records tapped chords as a sketch; recorded piano and guitar; its own audio context, renewed when stuck | Done, unit tested (chord taps, piano zones, renewal); checked in Chromium at phone and iPad sizes (before the recorded piano) |
@@ -214,7 +215,7 @@ vertically. Everything below works with a finger, a mouse or a trackpad.
 
 | Gesture | What it does |
 | --- | --- |
-| Press and hold empty canvas (right-click with a mouse) | A menu at that point: **Record audio**, **Import audio**, **Record rhythm**. The new sketch starts there. |
+| Press and hold empty canvas (right-click with a mouse) | A menu at that point: **Record audio**, **Import audio**, **Record rhythm**, **Create looper** ([Looper](#looper)). The new sketch starts there. |
 | Tap empty canvas | Moves the playhead there. |
 | Tap a sketch | Plays it on its own (the canvas playhead waits, dimmed). Tap again to stop. |
 | Double-tap a sketch | Opens it: a recording in the sketch view, a rhythm in the rhythm view, a text note to edit. |
@@ -304,7 +305,8 @@ vertically. Everything below works with a finger, a mouse or a trackpad.
   top of the canvas or on the minimap; it is saved with the notebook, and *Loop everything* clears it. On the
   canvas, the range's two edges are dashed red lines down its whole height.
 - **Minimap.** Above the control bar: the whole notebook, the part in view (everything outside it is faded), the
-  playhead and, with repeat on, the loop's handles. Drag on it to move the view.
+  playhead and, with repeat on, the loop's handles. Drag on it to move the view. With a loop range set, a
+  **Looper** tab on top of it, over the range, opens the [looper](#looper) there.
 - **A sketch** (double-tap) is the sketch view from before without tracks: piano roll, chord strip and waveform,
   the Chords section, the video, notes, tempo, crop, loop, *Take / Notes / Both*, note editing, transcribing again
   and sharing. The piano roll is **always editing** (no pencil): tap a note to select it, tap empty space to
@@ -318,6 +320,25 @@ vertically. Everything below works with a finger, a mouse or a trackpad.
   *Take* and *Both* show the waveform. Crops and repeats apply to the selected sound. *Back* returns to the canvas.
 - **Apple Watch** recordings are placed at the end of the open notebook.
 - **Audio input and output** (Settings → Audio) are chosen separately; see [Audio devices](#audio-devices).
+
+### Looper
+
+A quick way to build up layers, made of ordinary recordings on the canvas.
+
+- **Create looper** (in the press-and-hold menu) opens a full-screen grid of circles, two to a row: four to begin
+  with, and one more pair whenever all but one are full. An empty circle has a dashed edge and a **+**.
+- **The first loop sets the length.** Tap **+**, play (after the count-in, if it is on in Settings), and tap the
+  circle again to stop. The recording is placed where you pressed, the notebook's loop range is set to it (from its
+  downbeat to where you stopped) and repeat is turned on.
+- **Each later loop** starts at the top of the loop: tap **+**, and the loops so far play from their start while it
+  records exactly one cycle, then it stops on its own. It is cropped to that cycle and placed in the next lane down.
+  ▶ in the looper's header plays the loops; tap a loop's circle to mute it (its canvas volume goes to 0) or unmute it.
+- **Room is made on the canvas.** Anything over the loop's part of the timeline that reaches into the stack or sits
+  below it moves down, together (keeping its place relative to the rest), with anything those would land on; things
+  above the stack stay. **Done** returns to the canvas with the stack in view and the loop range set.
+- **On an existing loop.** Whenever a loop range has been set (its handles dragged on the ruler or the minimap) and
+  repeat is on, a **Looper** tab sits on top of the minimap over the range. It opens the looper on that range: what
+  already plays there are its loops, and new ones go below them.
 
 ### Sample library
 
@@ -551,7 +572,7 @@ src/                         Svelte + TypeScript UI and engines
                              Chord mode's follower
   lib/ai/                    Ask mode: the Anthropic and OpenAI calls, the system prompt and answer pictures, the
                              played-notes text
-  lib/ui/                    Components (notebook canvas, minimap, rhythm pads, recorder, sketch view, piano roll,
+  lib/ui/                    Components (notebook canvas, minimap, looper, rhythm pads, recorder, sketch view, piano roll,
                              sample library and editor…), the space bar and page zoom (transport.ts); the main
                              screen (HomeView); practice/ has the three modes, the score (abcjs) and the keyboard
 src-tauri/                   Rust app: Sketch Library (SQLite + files), Watch receiver, IPC commands
