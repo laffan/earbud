@@ -17,6 +17,7 @@
   import { noteName } from '../../music/notes';
   import { errorMessage } from '../../platform/tauri';
   import Icon from '../Icon.svelte';
+  import MetronomeButton from '../MetronomeButton.svelte';
   import Sheet from '../Sheet.svelte';
   import ScoreView from './ScoreView.svelte';
   import FingerKeyboard from './FingerKeyboard.svelte';
@@ -226,6 +227,7 @@
       <button aria-pressed={prefs.mode === 'beat'} onclick={() => { prefs.mode = 'beat'; restartCount(); }}>With a beat</button>
       <button aria-pressed={prefs.mode === 'free'} onclick={() => { prefs.mode = 'free'; restartCount(); }}>Free</button>
     </div>
+    <MetronomeButton />
     <button class="icon-button" onclick={() => (showSettings = true)} aria-label="Chords and style"><Icon name="settings" /></button>
   </header>
 

@@ -5,7 +5,7 @@
     | 'plus' | 'edit' | 'zoom-in' | 'zoom-out' | 'refresh' | 'close' | 'up' | 'down'
     | 'left' | 'right' | 'check' | 'mic' | 'camera' | 'shorter' | 'longer' | 'import' | 'loop' | 'minus'
     | 'fit' | 'pads' | 'open' | 'copy' | 'duplicate' | 'paste' | 'volume' | 'slice' | 'book' | 'record'
-    | 'samples' | 'stop' | 'wave' | 'score' | 'keys' | 'home' | 'chord';
+    | 'samples' | 'stop' | 'wave' | 'score' | 'keys' | 'home' | 'chord' | 'metronome';
 
   let { name, size = 20, label }: { name: Name; size?: number; label?: string } = $props();
 </script>
@@ -64,6 +64,7 @@
   {:else if name === 'score'}<path d="M2.5 6.5h19M2.5 10h19M2.5 13.5h19M2.5 17h19" stroke-width="1" opacity="0.55" /><ellipse cx="7.5" cy="17" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="15.5" cy="13.5" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><path d="M9.7 17V5.5l8 -2v10" />
   {:else if name === 'keys'}<rect x="3" y="5" width="18" height="14" rx="1.6" /><path d="M8.3 12.5V19M12 12.5V19M15.7 12.5V19" stroke-width="1.2" /><rect x="6.6" y="5" width="2.6" height="7.5" rx="0.6" fill="currentColor" stroke="none" /><rect x="10.7" y="5" width="2.6" height="7.5" rx="0.6" fill="currentColor" stroke="none" /><rect x="14.8" y="5" width="2.6" height="7.5" rx="0.6" fill="currentColor" stroke="none" />
   {:else if name === 'chord'}<path d="M3 5.5h18M3 9.5h18M3 13.5h18M3 17.5h18" stroke-width="1" opacity="0.55" /><ellipse cx="10" cy="17.5" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="10" cy="13.5" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><ellipse cx="10" cy="9.5" rx="2.4" ry="1.8" fill="currentColor" stroke="none" /><path d="M12.3 17.5V3.5" />
+  {:else if name === 'metronome'}<path d="M7.5 20.5h9L13.6 4h-3.2z" /><path d="M12 16.5l4.8-9.5" /><circle cx="15.4" cy="9.8" r="1.3" fill="currentColor" stroke="none" /><path d="M8.6 17h6.8" />
   {:else if name === 'home'}<path d="M4 11l8-6.5 8 6.5M6.5 9.5V19h11V9.5" />
   {:else if name === 'wave'}<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 7v10M21 12h0" />
   {:else if name === 'import'}<path d="M12 15V3M7 10l5 5 5-5" /><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4" />

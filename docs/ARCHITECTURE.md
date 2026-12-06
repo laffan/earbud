@@ -256,6 +256,11 @@ silent: no click plays in the practice modes.)
   rarity and root in the bass; possible chords (no extra tone, one or two missing); the closest chord when none is
   exact; intervals and power chords for two keys; inversion, words and numeral helpers (tested in `chordId.test.ts`).
 
+**Metronome** (`practice/metronome.ts`, `state/metronome.svelte.ts`, `ui/MetronomeOverlay.svelte`): not a mode but
+an overlay any screen can open (`MetronomeButton`). One `Metronome` for the app's life, on its own `LiveContext`,
+schedules `scheduleClick` 150 ms ahead from a 25 ms timer; a tempo change re-anchors the grid so the beat goes on from
+the same phase. The wand is drawn each frame from `beats()` (`wandAngle`: cos(π·beats)).
+
 **Left hand**: `LiveMpe` (`mpe/live.ts`) starts `LiveInput` with a MessageChannel whose other end goes to
 `mpe/jitMpe.worker.ts`, so audio blocks reach the worker without the page's thread. The worker resamples them to
 44.1 kHz (`resampler.ts`, a windowed sinc), runs `JitMpeStream` and posts frames (notes, their onset logits, level,

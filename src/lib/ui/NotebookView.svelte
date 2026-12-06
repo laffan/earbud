@@ -64,6 +64,7 @@
   import { sliceCrops, sliceRange, sliceRhythm, snapSlice } from './slice';
   import { displayTitle, formatClock, formatClockTenths } from './format';
   import Icon from './Icon.svelte';
+  import MetronomeButton from './MetronomeButton.svelte';
   import { registerTransport } from './transport';
   import ImportSheet from './ImportSheet.svelte';
   import Minimap from './Minimap.svelte';
@@ -1253,6 +1254,7 @@
     <button class="icon-button" onclick={() => app.openSamples()} aria-label="Sample library" title="Samples">
       <Icon name="samples" />
     </button>
+    <MetronomeButton />
     <button class="icon-button" onclick={() => (showSettings = true)} aria-label="Settings">
       <Icon name="settings" />
     </button>

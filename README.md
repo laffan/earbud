@@ -18,6 +18,9 @@ The app now opens on a main screen: your notebooks, and two practice modes along
 Both use the browser's microphone and have only been tried in Chromium with a recorded file as the microphone.
 Details: [README-TECHNICAL.md](README-TECHNICAL.md#the-main-screen-and-the-practice-modes-this-branch).
 
+A **metronome** is always at hand: the button beside Settings opens it over any screen, with a dial, a tap pad, a
+swinging wand and a silent setting. [Details](README-TECHNICAL.md#metronome).
+
 ## Standalone iPhone and iPad
 
 The iOS app bundles Dettato’s pitched-note network and runs it on the device in a Web Worker. You can record, transcribe, edit and export MIDI in airplane mode. The branch includes the model weights. Build and sign the app on your Mac. [Build and device test instructions](docs/IOS.md#bundle-dettato-for-offline-transcription)

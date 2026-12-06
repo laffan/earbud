@@ -39,6 +39,7 @@ Built with Tauri 2, Svelte 5 + TypeScript, Rust + SQLite, Swift + AVFoundation (
 | Text notes on the canvas (this branch): double-tap to write, markdown, move and resize, emoji-only notes large and on the minimap | Done, unit tested (markdown, storage); checked in Chromium |
 | Sketch volume and Slice (this branch): a volume slider in the sketch menu, shown as a bar on the sketch's left; Slice cuts a recording or a rhythm into two sketches | Done, unit tested (Rust storage, slice geometry); checked in Chromium |
 | Reference section (this branch): every chord of a root on one page with piano and guitar diagrams (all shapes); circle of fifths that records tapped chords as a sketch; recorded piano and guitar; its own audio context, renewed when stuck | Done, unit tested (chord taps, piano zones, renewal); checked in Chromium at phone and iPad sizes (before the recorded piano) |
+| Metronome overlay (this branch): the button beside Settings; a dial, a tap pad, a swinging wand, beats in a bar, *Silent*; keeps running across screens | Done, unit tested (taps, dial, wand, scheduling, tempo changes); not yet run in a browser or on a device |
 | Recording in place on the canvas (this branch): count-in, beat and level in a strip where the sketch goes | Done, checked in Chromium with a fake microphone (`smoke:browser`); not yet on a device |
 | Separate microphone and output (Settings → Audio) | Browser/desktop: done, unit tested (output routing), checked in Chromium with fake devices. iOS: written, not compiled or tried on a device |
 | iPad trackpad scrolling on the canvas | Info.plist fix from Snorkle applied (native indirect input, single-window scene); not yet confirmed on an iPad |
@@ -112,7 +113,7 @@ APPLE_DEVELOPMENT_TEAM=<your team id> npm run tauri ios dev -- --host
 The app opens on the **main screen**: every notebook as a card (a strip with its sketches where they sit on its
 canvas, its title, how many sketches and when it last changed), newest first. Tap one to open its canvas; ⋯ has
 *Rename* and *Delete*; *New notebook* makes one and opens it. The canvas's back button (top left) returns here. The
-header has Reference, Samples and Settings, as on the canvas. Along the bottom are the **practice modes**
+header has Reference, Samples, Metronome and Settings, as on the canvas. Along the bottom are the **practice modes**
 (the main screen has no section headings):
 
 ### Left hand
@@ -364,6 +365,25 @@ The book button next to Settings. Two tabs (the one last used opens):
   *C – Am – F – G*): each chord's notes as you heard them (piano voicing or guitar shape) from its tap until the
   next, the last until you stopped (at most 8 s). Like an imported MIDI file, it is played by the built-in piano and
   its notes are the transcription (nothing to transcribe). *Discard* drops a recording.
+
+### Metronome
+
+The button beside Settings (on the main screen, the canvas, and in Left hand and Chords) opens the metronome, a
+panel over whatever is on screen. It keeps running when the panel is closed and while you move between screens;
+the button then shows a dot pulsing with the beat, and only *Stop* stops it.
+
+- **The wand** swings like a clockwork metronome's, to the end of a swing on every beat; its weight sits lower on the
+  rod the faster the tempo. Dots under it show the beat in the bar (the first, accented, in red).
+- **The dial** sets the tempo (30–250 BPM): drag round it; − and + under it move it by one; with the keyboard, the
+  arrow keys (Shift for ten) or Page Up and Page Down.
+- **The tap pad**: tap the beat; the tempo is the median gap of the last eight taps (a pause of two seconds starts a
+  new count).
+- **Beats** in a bar (1 to 12; with 1 nothing is accented), and **Click** or **Silent** (the wand and the dots keep
+  time without a sound).
+
+Its clicks are the count-in's (short bursts of band-passed noise, which the pitch models ignore), scheduled ahead on
+an audio context of its own, renewed in the tap that starts it when it may be stuck. Tempo, beats and sound are
+remembered on the device.
 
 On this branch Settings, transcription, chords, editing, tempo, export and the Watch link work as described
 below; where the steps below mention the list of sketches, tracks or *Record track*, the canvas replaces them.

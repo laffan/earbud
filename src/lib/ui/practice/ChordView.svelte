@@ -17,6 +17,7 @@
   import { noteName } from '../../music/notes';
   import { errorMessage } from '../../platform/tauri';
   import Icon from '../Icon.svelte';
+  import MetronomeButton from '../MetronomeButton.svelte';
   import Sheet from '../Sheet.svelte';
   import ScoreView from './ScoreView.svelte';
   import FingerKeyboard from './FingerKeyboard.svelte';
@@ -230,6 +231,7 @@
       <span class="switch" aria-hidden="true"><span class="knob"></span></span>
       Possible chords
     </button>
+    <MetronomeButton />
     <button class="icon-button" onclick={() => (showSettings = true)} aria-label="Key and hands"><Icon name="settings" /></button>
   </header>
 

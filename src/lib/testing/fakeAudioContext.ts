@@ -27,6 +27,7 @@ class FakeParam {
   value = 1;
   setValueAtTime() {}
   linearRampToValueAtTime() {}
+  exponentialRampToValueAtTime() {}
   /** Jumps straight to the target (enough to tell audible from silent). */
   setTargetAtTime(target: number) {
     this.value = target;

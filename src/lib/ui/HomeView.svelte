@@ -6,6 +6,7 @@
   import { app } from '../state/app.svelte';
   import type { Notebook } from '../library/types';
   import Icon from './Icon.svelte';
+  import MetronomeButton from './MetronomeButton.svelte';
   import SettingsSheet from './SettingsSheet.svelte';
   import Sheet from './Sheet.svelte';
 
@@ -86,6 +87,7 @@
     <button class="icon-button" onclick={() => app.openSamples()} aria-label="Sample library" title="Samples">
       <Icon name="samples" />
     </button>
+    <MetronomeButton />
     <button class="icon-button" onclick={() => (showSettings = true)} aria-label="Settings">
       <Icon name="settings" />
     </button>

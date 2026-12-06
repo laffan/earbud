@@ -5,6 +5,8 @@
   import ExportSheet from './lib/ui/ExportSheet.svelte';
   import HomeView from './lib/ui/HomeView.svelte';
   import LeftHandView from './lib/ui/practice/LeftHandView.svelte';
+  import MetronomeOverlay from './lib/ui/MetronomeOverlay.svelte';
+  import { metronome } from './lib/state/metronome.svelte';
   import NotebookView from './lib/ui/NotebookView.svelte';
   import PermissionSheet from './lib/ui/PermissionSheet.svelte';
   import Recorder from './lib/ui/Recorder.svelte';
@@ -64,6 +66,10 @@
 
 {#if app.permissionProblem}
   <PermissionSheet problem={app.permissionProblem} />
+{/if}
+
+{#if metronome.open}
+  <MetronomeOverlay />
 {/if}
 
 <Toasts />
