@@ -10,10 +10,11 @@ to play them on piano or guitar, correct the notes on a piano roll, add text not
 and a MIDI file.
 
 It is meant to feel like a notebook, not a digital audio workstation. On this branch it is also a place to
-practise: the main screen leads to the notebooks and to two practice modes (Left hand and Chords).
+practise: the main screen leads to the notebooks and to three practice modes (Left hand, Chords and Ask).
 
 - **Capture first**: one tap, no setup screens. Permission prompts appear only the first time.
-- **Offline**: recording, storage, transcription (Basic Pitch, bundled) and playback need no network.
+- **Offline**: recording, storage, transcription (Basic Pitch, bundled) and playback need no network. Ask mode is
+  the one exception: it sends questions, and what you play for it, to the AI provider you choose.
 - **Non-destructive**: the original recording is never modified. Engine output and your edits are stored separately.
 - **Asynchronous**: transcription runs in a worker after the take is saved. A failed transcription never affects the recording.
 - **Polyphonic**: two-handed playing, overlapping notes and chords.
@@ -50,6 +51,7 @@ Built with Tauri 2, Svelte 5 + TypeScript, Rust + SQLite, Swift + AVFoundation (
 | Offline Basic Pitch transcription | Done, tested on synthesized two-handed chords |
 | Chord names, MIDI export | Done, unit tested |
 | Chords section: key, chords used with piano and guitar diagrams, circle of fifths | Done (experimental), unit tested; checked in Chromium |
+| Ask mode: chat with Anthropic or OpenAI (own key), notes played attached, keyboard / guitar / notation answers | New on this branch: providers, answer pictures and the played-notes text unit tested; not yet run against the live APIs or in the app |
 | Playback through one Web Audio graph (all tracks sample-locked, limiter, gapless loop, slowed playback by WSOLA) | Done, unit tested and checked in Chromium; not yet run on an iPhone or Mac |
 | Piano roll, synchronized playback, note editing (on this branch always editing; moved notes are heard) | Done, tested end to end in Chromium and in the Linux desktop app (earlier versions); `npm run smoke:edit` on this branch |
 | Tracks (layered recordings in one sketch), takes, mute/solo, count-in | On this branch: kept in storage and in the capture flow, not shown (layering happens on the canvas); count-in kept |
@@ -180,6 +182,30 @@ Play a chord; its name appears, large, in the middle, and stays until another ch
 - **The keyboard** marks the chord's keys as played, with finger numbers for each hand (left below the split, right
   from it, as in Left hand), keys sounding now as dots, and moves to take in the chord (two and a half octaves on a
   phone, four wider).
+
+### Ask
+
+A chat about music with a language model, using your own API key. In **Settings → Ask**, choose Anthropic or OpenAI
+and paste a key: Earbud checks it by listing the models it may use, then saves it and picks a model (Claude Opus 5.5
+when the key offers it, otherwise the newest listed); the model can be changed there. Keys and choices are kept in
+this device's local storage (`earbud.ai.v1`), shown afterwards only by their last four characters, sent only to
+that provider, and never written to a notebook, an export or the diagnostics log. The conversation is kept in memory
+until the app closes or the pencil button starts a new one.
+
+- **Text**: type a question and send it (Return sends, Shift-Return adds a line).
+- **Record**: the microphone button listens through JIT-MPE, as Chords does, showing the chord named and the count of
+  notes heard. Stopping attaches what was played to the next question (a chip shows its chords; × removes it): the
+  key found, the chords named in order with their keys, and up to 96 notes in the order struck with their times.
+  Sending while listening stops and sends at once; sending with only a take asks "What am I playing?".
+- **Answers** are Markdown (rendered by the same escaping renderer as text notes). The model is told it can draw
+  three kinds of picture, as fenced blocks: `keyboard` (note names with octaves, `|` between the hands; drawn by the
+  Chords section's piano diagram), `fretboard` (six frets, low E first, `x` for muted; the guitar box) and `abc`
+  (standard notation by abcjs, only when asked for). Text after the block's name is its caption. Tapping a keyboard
+  or guitar box plays it with the recorded piano or the guitar samples. A block that cannot be read stays as code.
+
+Requests go straight from the app to `api.anthropic.com` or `api.openai.com` with `fetch` (no SDK); both are in the
+desktop app's content security policy. Anthropic calls carry `anthropic-dangerous-direct-browser-access`, which
+Anthropic requires for calls from a web page.
 
 ## The notebook canvas (this branch)
 
@@ -368,7 +394,7 @@ The book button next to Settings. Two tabs (the one last used opens):
 
 ### Metronome
 
-The button beside Settings (on the main screen, the canvas, and in Left hand and Chords) opens the metronome, a
+The button beside Settings (on the main screen, the canvas, and in Left hand, Chords and Ask) opens the metronome, a
 panel over whatever is on screen. It keeps running when the panel is closed and while you move between screens;
 the button then shows a dot pulsing with the beat, and only *Stop* stops it.
 
@@ -523,9 +549,11 @@ src/                         Svelte + TypeScript UI and engines
   lib/samples/               Sample library: settings, cutting from recordings, rendering, the sampler voice
   lib/practice/              Practice modes: live microphone input, clicks, the key follower, Left hand's coach,
                              Chord mode's follower
+  lib/ai/                    Ask mode: the Anthropic and OpenAI calls, the system prompt and answer pictures, the
+                             played-notes text
   lib/ui/                    Components (notebook canvas, minimap, rhythm pads, recorder, sketch view, piano roll,
                              sample library and editor…), the space bar and page zoom (transport.ts); the main
-                             screen (HomeView); practice/ has the two modes, the score (abcjs) and the keyboard
+                             screen (HomeView); practice/ has the three modes, the score (abcjs) and the keyboard
 src-tauri/                   Rust app: Sketch Library (SQLite + files), Watch receiver, IPC commands
 plugins/tauri-plugin-capture Native capture plugin (Swift/AVFoundation on iOS)
 plugins/tauri-plugin-watch-link  Apple Watch receivers on iOS (Bluetooth LE, WatchConnectivity)
@@ -694,6 +722,9 @@ used before the Web Audio player), so both fail at that step.
   purpose under a new chord is dropped from its name when that happens. Only the 19 qualities above (and power
   chords) are named: 11th and 13th chords, altered dominants and clusters show as no named chord (with the
   closest).
+- **Ask**: what is played reaches the model as JIT-MPE heard it, with its errors (the system prompt says so). The
+  answer arrives whole, not word by word. Keys are kept in local storage, not the system keychain. Whether a model
+  follows the picture formats depends on the model; anything it gets wrong stays as text.
 - **Rhythm sketches**: tempo detection from taps needs about eight taps on a
   steady beat; with fewer, the median gap between taps is taken as the beat (folded into 70–160 BPM) and can be off
   by double or half, which the editor's tempo fixes. Only 4/4 and 16th notes.

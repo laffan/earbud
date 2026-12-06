@@ -2,6 +2,7 @@
   import { app, COUNT_IN_BEATS } from '../state/app.svelte';
   import TranscriptionSettings from './TranscriptionSettings.svelte';
   import AudioSettings from './AudioSettings.svelte';
+  import AiSettings from './AiSettings.svelte';
   import Sheet from './Sheet.svelte';
   import WatchSettings from './WatchSettings.svelte';
   import type { CameraChoice, LensChoice } from '../capture/types';
@@ -127,6 +128,8 @@
     <WatchSettings watch={app.watch} />
   {/if}
 
+  <AiSettings />
+
   <section>
     <h3>Diagnostics</h3>
     {#if diagnostics === null}
@@ -144,7 +147,8 @@
   <section class="about">
     <p>
       Everything stays on this device. Recordings are never modified; transcriptions and edits are stored beside
-      them. Both models run locally.
+      them. Both models run locally. Only Ask mode sends anything away: your questions, and what you play for it, go
+      to the AI provider you chose.
     </p>
     {#if !app.library.persistent}
       <p class="warn">Browser preview: sketches are kept in memory and disappear on reload.</p>

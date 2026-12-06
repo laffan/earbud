@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { app } from './lib/state/app.svelte';
+  import AskView from './lib/ui/practice/AskView.svelte';
   import ChordView from './lib/ui/practice/ChordView.svelte';
   import ExportSheet from './lib/ui/ExportSheet.svelte';
   import HomeView from './lib/ui/HomeView.svelte';
@@ -51,6 +52,8 @@
     <LeftHandView />
   {:else if app.view.name === 'chords'}
     <ChordView />
+  {:else if app.view.name === 'ask'}
+    <AskView />
   {:else if app.ready}
     <HomeView />
   {/if}

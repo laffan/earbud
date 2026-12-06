@@ -228,7 +228,7 @@ Pure TypeScript, no UI or platform dependencies, unit tested.
 
 ## 3c. Practice modes (`src/lib/practice`, `src/lib/mpe`)
 
-Two modes reached from the main screen (`HomeView`), each a view in `src/lib/ui/practice/`. Neither touches the
+Three modes reached from the main screen (`HomeView`), each a view in `src/lib/ui/practice/`. None touches the
 library until a result is saved, and neither uses the capture engine: they read the microphone through
 `LiveInput` (getUserMedia with echo cancellation, noise suppression and gain control off; an audio worklet, or a
 ScriptProcessorNode, passing blocks of 1024 samples to the page and/or a MessagePort). The worklet also reports the
@@ -731,3 +731,12 @@ resolution for hand pose while keeping files small.
 A remote engine would be another `TranscriptionEngine` that uploads `analysis.wav` (small: ~2.6 MB/min) and
 returns `PianoNote[]`. Because results record `engine`/`version`/`params`, local and remote transcriptions can
 coexist. Nothing in the capture or storage path assumes a network.
+
+## Ask mode (`src/lib/ai`, `src/lib/state/ask.svelte.ts`)
+
+The one feature that uses the network. `providers.ts` calls Anthropic's Messages API or OpenAI's Chat Completions
+with `fetch` and the user's key (kept in local storage under `earbud.ai.v1`, never logged), and lists models to
+check a key. `answer.ts` holds the system prompt and splits an answer into Markdown and pictures (`keyboard`,
+`fretboard` and `abc` fenced blocks, drawn by `PianoDiagram`, `GuitarDiagram` and `ScoreView`). `played.ts` writes a
+take (from `ChordFollower` and the JIT-MPE tracker, as in Chord mode) as text for the model. The conversation lives in
+memory (`askState`).

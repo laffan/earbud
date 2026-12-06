@@ -4,7 +4,7 @@ Recordings and audio imports use Basic Pitch by default. To try Dettato on one t
 
 ## Main screen and practice modes
 
-The app now opens on a main screen: your notebooks, and two practice modes along the bottom.
+The app now opens on a main screen: your notebooks, and three practice modes along the bottom.
 
 - **Left hand**: play a melody with your right hand. Earbud listens with [JIT-MPE](https://github.com/Frieve-A/jit-mpe),
   a real-time pitch model running on the device, and suggests the left-hand chord as you play. It shows the chord's
@@ -14,8 +14,12 @@ The app now opens on a main screen: your notebooks, and two practice modes along
   for the same keys. It stays on screen until you play another chord. Turn on *Possible chords* to see what the
   keys could become with one or two more notes (three notes of a seventh chord, say), with the missing keys
   outlined on the keyboard. The chords you play are written below as sheet music.
+- **Ask**: chat about music with Claude or ChatGPT, using your own Anthropic or OpenAI API key (added in
+  Settings). Press the microphone and play to send what you played with your question. Answers can show keys on a
+  keyboard, guitar chord boxes, and sheet music when you ask for it. This is the one part of Earbud that sends
+  anything off the device.
 
-Both use the browser's microphone and have only been tried in Chromium with a recorded file as the microphone.
+All three use the browser's microphone and have only been tried in Chromium with a recorded file as the microphone.
 Details: [README-TECHNICAL.md](README-TECHNICAL.md#the-main-screen-and-the-practice-modes-this-branch).
 
 A **metronome** is always at hand: the button beside Settings opens it over any screen, with a dial, a tap pad, a

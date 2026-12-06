@@ -161,6 +161,13 @@
           <span class="mode-desc">Play a chord; see its name, and what it could become</span>
         </span>
       </button>
+      <button class="mode" onclick={() => app.openMode('ask')} title="Ask about music, or play something and ask about it">
+        <span class="mode-icon"><Icon name="ask" size={26} /></span>
+        <span class="mode-text">
+          <span class="mode-name">Ask</span>
+          <span class="mode-desc">Ask about music, or play something and ask about it</span>
+        </span>
+      </button>
     </div>
   </nav>
 </div>

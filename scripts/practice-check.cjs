@@ -67,7 +67,7 @@ async function home() {
   await page.waitForSelector('[data-notebook]');
   expect(!page.url().includes('#/'), 'Home returns to the main screen');
 
-  expect((await page.$$('button.mode')).length === 2, 'the main screen offers the practice modes (Left hand, Chords)');
+  expect((await page.$$('button.mode')).length === 3, 'the main screen offers the practice modes (Left hand, Chords, Ask)');
   expect(errors.length === 0, `no page errors (${errors.join(' | ')})`);
   await browser.close();
 }
