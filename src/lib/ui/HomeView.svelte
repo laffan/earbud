@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * The main screen: every notebook (tap to open its canvas; ⋯ to rename or delete), and the practice modes
-   * along the bottom.
+   * along the bottom (no section headings: the cards and the mode buttons speak for themselves).
    */
   import { app } from '../state/app.svelte';
   import type { Notebook } from '../library/types';
@@ -93,7 +93,6 @@
 
   <main class="list">
     <div class="section-head">
-      <h2>Notebooks</h2>
       <button class="pill-button" onclick={newNotebook}><Icon name="plus" size={18} /> New notebook</button>
     </div>
     <ul class="cards">
@@ -145,15 +144,7 @@
   </main>
 
   <nav class="modes" aria-label="Practice modes">
-    <div class="modes-label">Practice</div>
     <div class="mode-row">
-      <button class="mode" onclick={() => app.openMode('accompaniment')} title="Record a melody; get its chords and an accompaniment to play">
-        <span class="mode-icon"><Icon name="score" size={26} /></span>
-        <span class="mode-text">
-          <span class="mode-name">Accompaniment</span>
-          <span class="mode-desc">Record a melody; get its chords and an accompaniment to play</span>
-        </span>
-      </button>
       <button class="mode" onclick={() => app.openMode('lefthand')} title="Play a melody; see the left-hand chord to play under it, live">
         <span class="mode-icon"><Icon name="keys" size={26} /></span>
         <span class="mode-text">
@@ -241,18 +232,10 @@
   .section-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 12px;
     max-width: 880px;
     margin: 0 auto 12px;
-  }
-  h2 {
-    margin: 0;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-3);
   }
   .cards {
     list-style: none;
@@ -346,16 +329,6 @@
     border-top: 1px solid var(--rule);
     background: var(--paper-raised);
     padding: 10px calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 12px) calc(var(--safe-left) + 12px);
-  }
-  .modes-label {
-    max-width: 880px;
-    margin: 0 auto 8px;
-    padding: 0 4px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--ink-3);
   }
   .mode-row {
     display: grid;

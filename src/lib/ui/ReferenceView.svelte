@@ -10,6 +10,12 @@
    *    the chords tapped, in time, as a new sketch at the end of the open
    *    notebook.
    * The piano / guitar choice is the one the sketch view's Chords section uses.
+   *
+   * Its sound has an audio context of its own, renewed in the tap that plays
+   * when it may be stuck (see LiveContext): a context the system suspended or
+   * interrupted (the app went to the background, a recording took the audio
+   * session) used to stay silent, and every play button stopped working until
+   * the Reference was opened again.
    */
   import { onDestroy } from 'svelte';
   import { chordTones, formatChord } from '../music/chords';
@@ -17,6 +23,7 @@
   import { chordInWords, FLAT_NAMES, isDiminishedQuality, isMinorQuality, noteNamesFor, type Key } from '../music/key';
   import { PITCH_CLASS_NAMES } from '../music/notes';
   import { NoteSynth } from '../music/synth';
+  import { LiveContext } from '../audio/liveContext';
   import { GUITAR_TUNING, guitarVoicings, pianoVoicing, type GuitarVoicing } from '../music/voicings';
   import { app } from '../state/app.svelte';
   import CircleOfFifths, { type CircleChord } from './CircleOfFifths.svelte';
@@ -87,10 +94,27 @@
     remember(ROOT_KEY, name);
   }
 
-  const synth = new NoteSynth();
-  // Guitar shapes play recorded guitar notes: load them now, not on the first tap.
+  const live = new LiveContext({
+    latencyHint: 'interactive',
+    // A new context: the synth forgets the old one and builds its output on the new one at the next sound.
+    onRenew: () => synth.rebind(),
+    onHidden: () => synth.stop(),
+    log: (message) => app.logCapture(`[reference] ${message}`),
+  });
+  const synth = new NoteSynth({ context: () => live.context });
+  // Guitar shapes and piano voicings play recordings: load them now, not on the first tap.
   synth.preloadGuitar();
-  onDestroy(() => synth.dispose());
+  synth.preloadPiano();
+  onDestroy(() => {
+    synth.dispose();
+    live.dispose();
+  });
+
+  /** Inside the tap that plays: a fresh context if the last one may be stuck, then start it. */
+  function wake() {
+    live.wake();
+    synth.unlock();
+  }
 
   // ------------------------------------------------------------- a chord
 
@@ -141,7 +165,7 @@
   }
 
   function play(c: Shown) {
-    synth.unlock();
+    wake();
     const guitar = instrument === 'guitar' && !!shapeOf(c);
     synth.playChord(pitchesOf(c), 80, 1.6, guitar ? 0.035 : 0.012, guitar ? 'guitar' : 'piano');
   }
@@ -149,7 +173,7 @@
   /** One of a chord's guitar shapes, heard (and remembered as the one to play for it). */
   function playShape(c: Shown, index: number) {
     shapeIndex = { ...shapeIndex, [c.symbol]: index };
-    synth.unlock();
+    wake();
     synth.playChord(shapePitches(c.guitar[index]), 80, 1.6, 0.035, 'guitar');
   }
 
@@ -197,7 +221,7 @@
   }
 
   function startTaking() {
-    synth.unlock();
+    wake();
     taking = { taps: [], first: null };
     window.clearInterval(ticker);
     ticker = window.setInterval(() => (now = performance.now() / 1000), 100);

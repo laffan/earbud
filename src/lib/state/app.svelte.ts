@@ -54,10 +54,6 @@ export interface Settings extends CaptureSettings {
 /** Beats of the count-in. */
 export const COUNT_IN_BEATS = 3;
 
-/** Stored with sketches saved from a practice mode. */
-export const PRACTICE_ENGINE = 'practice-accompaniment';
-export const PRACTICE_BACKEND = 'practice';
-
 /**
  * Recording a take into an open sketch: a new track, or a new take of a
  * track. The sketch view starts the other tracks at the downbeat.
@@ -112,7 +108,6 @@ export type View =
   | { name: 'sketch'; id: string }
   | { name: 'reference' }
   | { name: 'samples' }
-  | { name: 'accompaniment' }
   | { name: 'lefthand' }
   | { name: 'chords' };
 
@@ -225,7 +220,6 @@ const VIEW_HASHES: Record<Exclude<View['name'], 'sketch' | 'home'>, string> = {
   notebook: '#/notebook',
   reference: '#/reference',
   samples: '#/samples',
-  accompaniment: '#/accompaniment',
   lefthand: '#/left-hand',
   chords: '#/chords',
 };
@@ -864,7 +858,7 @@ export class AppState {
   }
 
   /** A practice mode from the main screen. */
-  openMode(mode: 'accompaniment' | 'lefthand' | 'chords') {
+  openMode(mode: 'lefthand' | 'chords') {
     this.navigate({ name: mode });
   }
 
@@ -892,34 +886,6 @@ export class AppState {
       return sketch;
     } catch (error) {
       this.toast(`Could not save the chords: ${errorMessage(error)}`, 'error');
-      return null;
-    }
-  }
-
-  /**
-   * Notes made in a practice mode (a melody and its accompaniment), saved as a sketch at the end of the open
-   * notebook at their tempo: the built-in piano plays them, and they are its notes.
-   */
-  async savePracticeSketch(notes: PianoNote[], title: string, params: Record<string, unknown>, bpm: number | null): Promise<Sketch | null> {
-    const notebook = this.notebook;
-    if (!notebook) return null;
-    try {
-      let sketch = await notesSketch(
-        { library: this.library },
-        notes,
-        title,
-        { notebookId: notebook.id, canvasXMs: Math.round((this.canvasEnd() + 1) * 1000), canvasY: 40 },
-        { engine: PRACTICE_ENGINE, params, captureBackend: PRACTICE_BACKEND },
-      );
-      if (bpm) sketch = await this.library.setTempo(sketch.id, Math.round(bpm * 10) / 10, 0, 'user');
-      this.upsert(sketch);
-      this.toast(`Saved “${title}” at the end of ${notebook.title || 'the notebook'}.`, 'info', {
-        label: 'Show',
-        run: () => this.openNotebook(),
-      });
-      return sketch;
-    } catch (error) {
-      this.toast(`Could not save: ${errorMessage(error)}`, 'error');
       return null;
     }
   }

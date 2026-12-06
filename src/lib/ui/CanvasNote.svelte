@@ -116,9 +116,9 @@
     z-index: 2;
     padding: 7px 10px 8px;
     border-radius: 8px;
-    background: color-mix(in srgb, var(--paper-raised) 90%, var(--chord));
-    border: 1px solid var(--rule);
-    box-shadow: 0 1px 2px rgb(40 30 10 / 8%);
+    /* No fill: the text sits on the canvas, with only a faint outline to show the box. */
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--rule) 55%, transparent);
     color: var(--ink);
     font-size: 0.88rem;
     line-height: 1.35;
@@ -137,11 +137,10 @@
   .note.editing {
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
-    background: var(--paper-raised);
   }
   .note.lifted {
     scale: 1.03;
-    box-shadow: 0 10px 28px rgb(40 30 10 / 22%);
+    border-color: var(--rule-strong);
   }
   textarea {
     display: block;
@@ -234,7 +233,11 @@
     width: 18px;
     height: 18px;
     cursor: nwse-resize;
+    opacity: 0.45;
     background: linear-gradient(135deg, transparent 50%, var(--rule-strong) 50%, var(--rule-strong) 58%, transparent 58%, transparent 70%, var(--rule-strong) 70%, var(--rule-strong) 78%, transparent 78%);
     border-bottom-right-radius: 8px;
+  }
+  .note:hover .corner {
+    opacity: 0.9;
   }
 </style>

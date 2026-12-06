@@ -445,8 +445,9 @@
 
   onMount(() => {
     void load();
-    // The Chords section can play guitar shapes: their recordings load in the background.
+    // The Chords section can play guitar shapes and the recorded piano: their recordings load in the background.
     synth.preloadGuitar();
+    synth.preloadPiano();
     // The playback gesture requests WebKit's playback session. The capture
     // flow switches back to automatic selection before starting the recorder.
     document.addEventListener('visibilitychange', onVisibility);

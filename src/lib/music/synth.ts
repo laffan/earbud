@@ -12,6 +12,7 @@ import { preparePlaybackSession } from '../audio/session';
 import type { PianoNote } from '../transcription/types';
 import { scheduleSampleNote, type PitchedSample } from '../samples/render';
 import { guitarZones, loadGuitar, strumGuitar } from './guitar';
+import { loadPiano, pianoZones, playPiano } from './piano';
 import { notesEndTime, sortNotes } from './notes';
 
 interface Voice {
@@ -24,7 +25,8 @@ interface Voice {
 
 /**
  * What a chord or note is played with: the sketch's note voice (its sample,
- * if it plays its notes with one, else the piano), the piano, or the guitar.
+ * if it plays its notes with one, else the synthesized piano), the recorded
+ * piano (the synthesized one until its recordings have loaded), or the guitar.
  */
 export type Instrument = 'notes' | 'piano' | 'guitar';
 
@@ -164,6 +166,11 @@ export class NoteSynth {
     void loadGuitar(this.ensureContext()).catch(() => {});
   }
 
+  /** Start loading the piano recordings, so the first piano chord is not played on the synthesized piano. */
+  preloadPiano() {
+    void loadPiano(this.ensureContext()).catch(() => {});
+  }
+
   setNotes(notes: PianoNote[]) {
     this.notes = sortNotes(notes);
     const clock = this.clock;
@@ -251,8 +258,8 @@ export class NoteSynth {
 
   /**
    * Play several notes together, e.g. a chord from the chord strip: with
-   * the note voice (default), the piano, or the guitar (strummed; the piano
-   * until its recordings have loaded).
+   * the note voice (default), the recorded piano, or the guitar (strummed).
+   * Until its recordings have loaded, either plays on the synthesized piano.
    */
   playChord(pitches: number[], velocity = 80, length = 1.4, spread = 0.012, instrument: Instrument = 'notes') {
     if (instrument === 'guitar') {
@@ -266,6 +273,18 @@ export class NoteSynth {
         return;
       }
       this.preloadGuitar();
+    }
+    if (instrument === 'piano') {
+      const ctx = this.ensureContext();
+      const zones = pianoZones();
+      if (zones) {
+        if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+        for (const voice of playPiano(ctx, this.master!, zones, pitches, ctx.currentTime + 0.01, { velocity, length, spread })) {
+          this.addVoice(voice);
+        }
+        return;
+      }
+      this.preloadPiano();
     }
     // Slight roll from the bass up, like a pianist's hand.
     this.playNow([...pitches].sort((a, b) => a - b), velocity, length, spread, instrument === 'notes');

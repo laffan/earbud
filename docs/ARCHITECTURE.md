@@ -228,12 +228,12 @@ Pure TypeScript, no UI or platform dependencies, unit tested.
 
 ## 3c. Practice modes (`src/lib/practice`, `src/lib/mpe`)
 
-Three modes reached from the main screen (`HomeView`), each a view in `src/lib/ui/practice/`. Neither touches the
+Two modes reached from the main screen (`HomeView`), each a view in `src/lib/ui/practice/`. Neither touches the
 library until a result is saved, and neither uses the capture engine: they read the microphone through
 `LiveInput` (getUserMedia with echo cancellation, noise suppression and gain control off; an audio worklet, or a
 ScriptProcessorNode, passing blocks of 1024 samples to the page and/or a MessagePort). The worklet also reports the
-audio-clock time of its first sample, so a recording and the count-in clicks (`click.ts`, scheduled on the same
-context) share a clock.
+audio-clock time of its first sample, so what is heard and the beat grid share a clock. (Left hand's count-in is
+silent: no click plays in the practice modes.)
 
 **Music modules** (pure TypeScript, unit tested in `practice.test.ts`):
 
@@ -255,10 +255,6 @@ context) share a clock.
   (no extra and no missing tone, or only the fifth of a seventh or ninth chord; root played), ranked by quality
   rarity and root in the bass; possible chords (no extra tone, one or two missing); the closest chord when none is
   exact; intervals and power chords for two keys; inversion, words and numeral helpers (tested in `chordId.test.ts`).
-
-**Accompaniment** (`practice/arrange.ts`): transcription (Basic Pitch on a WAV blob URL of the recording) →
-melody line → downbeat → grid → key → `harmonize` → `accompany` → ABC, recomputed when a choice changes. Playback
-is a `NoteSynth` on its own context; *Save* is `notesSketch` with engine `practice-accompaniment`.
 
 **Left hand**: `LiveMpe` (`mpe/live.ts`) starts `LiveInput` with a MessageChannel whose other end goes to
 `mpe/jitMpe.worker.ts`, so audio blocks reach the worker without the page's thread. The worker resamples them to

@@ -10,7 +10,6 @@
   import { app } from '../../state/app.svelte';
   import { LiveMpe, trackerFrame, type LiveFrame } from '../../mpe/live';
   import { NoteTracker } from '../../mpe/tracker';
-  import { ClickTrack } from '../../practice/click';
   import { LeftHandCoach, type CoachOptions, type CoachState } from '../../practice/leftHand';
   import { STYLES, type AccompanimentStyle } from '../../music/accompany';
   import { PALETTES, type Palette } from '../../music/harmony';
@@ -34,9 +33,8 @@
     bpm: number;
     beats: number;
     perBar: 1 | 2;
-    click: boolean;
   }
-  const DEFAULTS: Prefs = { mode: 'beat', key: 'auto', palette: 'diatonic', style: 'block', rootPosition: false, split: 60, bpm: 72, beats: 4, perBar: 1, click: true };
+  const DEFAULTS: Prefs = { mode: 'beat', key: 'auto', palette: 'diatonic', style: 'block', rootPosition: false, split: 60, bpm: 72, beats: 4, perBar: 1 };
   function loadPrefs(): Prefs {
     try {
       const raw = localStorage.getItem(STORE);
@@ -81,7 +79,6 @@
   const coach = new LeftHandCoach();
   let tracker = new NoteTracker();
   let live: LiveMpe | null = null;
-  let clicks: ClickTrack | null = null;
   let raf = 0;
 
   let status = $state<'idle' | 'starting' | 'loading' | 'listening'>('idle');
@@ -171,13 +168,11 @@
     status = 'listening';
     coach.setOptions(coachOptions());
     if (prefs.mode === 'beat') {
+      // A silent count-in: the beat is shown (the number and the dots), not heard. The metronome overlay is
+      // there for anyone who wants to hear one.
       const period = 60 / prefs.bpm;
-      const t0 = ctx.currentTime + 0.3;
-      clicks = new ClickTrack(ctx, prefs.bpm, prefs.beats, t0, true);
-      clicks.run();
-      const downbeat = t0 + prefs.beats * period;
+      const downbeat = ctx.currentTime + 0.3 + prefs.beats * period;
       coach.start(downbeat);
-      if (!prefs.click) window.setTimeout(() => clicks?.setAudible(false), Math.max(0, (downbeat - ctx.currentTime) * 1000));
     } else {
       coach.start(null);
     }
@@ -192,8 +187,6 @@
 
   function stop() {
     cancelAnimationFrame(raf);
-    clicks?.stop();
-    clicks = null;
     live?.stop();
     live = null;
     status = 'idle';
@@ -207,8 +200,6 @@
   /** Tempo, time signature or mode changed while listening: count in again. */
   function restartCount() {
     if (status !== 'listening') return;
-    clicks?.stop();
-    clicks = null;
     cancelAnimationFrame(raf);
     begin();
   }
@@ -367,7 +358,6 @@
             <button aria-pressed={prefs.perBar === 1} onclick={() => { prefs.perBar = 1; restartCount(); }}>Chord each bar</button>
             <button aria-pressed={prefs.perBar === 2} disabled={prefs.beats === 3} onclick={() => { prefs.perBar = 2; restartCount(); }}>Twice a bar</button>
           </div>
-          <label class="check"><input type="checkbox" bind:checked={prefs.click} /> Click</label>
         </div>
       </div>
       <div class="field">
@@ -595,11 +585,6 @@
     flex-wrap: wrap;
     gap: 8px 12px;
     align-items: center;
-  }
-  .check {
-    display: flex;
-    align-items: center;
-    gap: 6px;
   }
   select {
     min-height: 40px;

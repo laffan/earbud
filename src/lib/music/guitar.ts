@@ -23,7 +23,7 @@ function url(note: number): string {
   return `${base.replace(/\/?$/, '/')}sounds/guitar/${note}.mp3`;
 }
 
-function decode(ctx: BaseAudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
+export function decodeSample(ctx: BaseAudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
   return new Promise((resolve, reject) => {
     try {
       const result = ctx.decodeAudioData(data, resolve, reject) as Promise<AudioBuffer> | undefined;
@@ -35,7 +35,7 @@ function decode(ctx: BaseAudioContext, data: ArrayBuffer): Promise<AudioBuffer> 
 }
 
 /** Leading silence left by the encoder is cut, so a strum is tight. */
-function trimLead(ctx: BaseAudioContext, buffer: AudioBuffer): AudioBuffer {
+export function trimLead(ctx: BaseAudioContext, buffer: AudioBuffer): AudioBuffer {
   const data = buffer.getChannelData(0);
   let peak = 0;
   for (const v of data) peak = Math.max(peak, Math.abs(v));
@@ -55,7 +55,7 @@ export function loadGuitar(ctx: BaseAudioContext): Promise<PitchedSample[]> {
     GUITAR_SAMPLE_NOTES.map(async (note) => {
       const response = await fetch(url(note));
       if (!response.ok) throw new Error(`guitar sample ${note}: ${response.status}`);
-      return { buffer: trimLead(ctx, await decode(ctx, await response.arrayBuffer())), root: note };
+      return { buffer: trimLead(ctx, await decodeSample(ctx, await response.arrayBuffer())), root: note };
     }),
   ).then(
     (loaded) => (zones = loaded),

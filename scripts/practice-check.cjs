@@ -3,9 +3,6 @@
  * fake microphone (scripts/make-practice-audio.mjs writes them).
  *
  * - The main screen lists the notebooks; a notebook opens its canvas, whose Home button returns.
- * - Accompaniment: record "Twinkle, twinkle" after the count-in; Basic Pitch transcribes it; the score shows
- *   the melody on the treble staff (no overtone ghost notes), chord symbols and a left-hand accompaniment;
- *   another style redraws it; a left-hand melody gets a right-hand accompaniment; the result saves to the notebook.
  * - Left hand (with a beat, and free): JIT-MPE runs in a worker on the microphone; a melody over C, F, G, C is
  *   followed with those chords, the keyboard shows the left hand's keys with finger numbers, and the chord is
  *   marked as played when the left hand's notes are heard.
@@ -15,7 +12,7 @@
  * Fails on any page error. SHOTS=<dir> saves screenshots.
  *
  * The fake microphone starts its file when the page asks for it, not on the app's count-in, so the melody is not
- * on the app's beat; Accompaniment mode's downbeat refinement and the chords' tolerance cover that here.
+ * on the app's beat; the chords' tolerance covers that here.
  */
 const { chromium } = require('playwright');
 const { execFileSync } = require('node:child_process');
@@ -57,8 +54,8 @@ async function shot(page, name) {
   if (OUT) await page.screenshot({ path: path.join(OUT, `${name}.png`) });
 }
 
-async function accompaniment() {
-  const { browser, page, errors } = await open('twinkle-rh.wav');
+async function home() {
+  const { browser, page, errors } = await open('chords.wav');
   await page.goto(`${URL}?demo`);
   await page.waitForSelector('[data-notebook]', { timeout: 60000 });
   expect((await page.$$('[data-notebook]')).length === 1, 'the main screen lists the demo notebook');
@@ -70,39 +67,7 @@ async function accompaniment() {
   await page.waitForSelector('[data-notebook]');
   expect(!page.url().includes('#/'), 'Home returns to the main screen');
 
-  await page.click('button.mode:has(.mode-name:text-is("Accompaniment"))');
-  await page.waitForSelector('.record-button');
-  await page.click('.record-button');
-  await page.waitForSelector('button:has-text("Done")', { timeout: 15000 });
-  // The tune ends 15.4 s into the file.
-  await page.waitForTimeout(13000);
-  await page.click('button:has-text("Done")');
-  await page.waitForSelector('.score-card svg', { timeout: 120000 });
-  await page.waitForTimeout(300);
-  await shot(page, 'accompaniment');
-  const pills = await page.$$eval('.chord-pill b', (els) => els.map((e) => e.textContent.trim()));
-  expect(pills[0] === 'C' && pills[pills.length - 1] === 'C' && pills.includes('F'), `chords found for the melody (${pills.join(' – ')})`);
-  const heads = await page.$$eval('.score-card .abcjs-note', (els) => els.length);
-  expect(heads >= 14, `the score has the melody and the accompaniment (${heads} notes)`);
-  // The melody is C5–A5: in ABC c d e f g a. An overtone reported as melody would be an octave up (c' … a').
-  const abc = await page.$eval('.score-card .score', (e) => e.dataset.abc ?? '');
-  const melody = abc
-    .split('\n')
-    .filter((l) => l.startsWith('[V:RH]'))
-    .join(' ')
-    .replace(/"[^"]*"/g, '');
-  expect(melody.length > 0 && !/[a-g]'/.test(melody), `no overtone ghost notes in the melody (${melody.replace(/\[V:RH\]/g, '').trim()})`);
-  await page.click('.style-chip:has-text("Broken chords")');
-  await page.waitForTimeout(300);
-  const after = await page.$$eval('.score-card .abcjs-note', (els) => els.length);
-  expect(after > heads, `broken chords redraw the left hand in eighths (${heads} → ${after} notes)`);
-  await page.click('button:has-text("Left-hand melody")');
-  await page.waitForTimeout(300);
-  expect((await page.$$('.style-chip:has-text("Open fifths")')).length === 0, 'the right hand accompanies a left-hand melody (no open fifths)');
-  await page.click('button:has-text("Right-hand melody")');
-  await page.click('button:has-text("Save to notebook")');
-  await page.waitForSelector('text=Saved', { timeout: 20000 });
-  expect(true, 'the arrangement saves to the notebook');
+  expect((await page.$$('button.mode')).length === 2, 'the main screen offers the practice modes (Left hand, Chords)');
   expect(errors.length === 0, `no page errors (${errors.join(' | ')})`);
   await browser.close();
 }
@@ -170,7 +135,7 @@ async function chords(possible, width) {
 }
 
 (async () => {
-  await accompaniment();
+  await home();
   await leftHand('beat', 390);
   await leftHand('free', 820);
   await chords(false, 390);
